@@ -74,17 +74,17 @@ export function DetailModal({ item, allContent, onClose, onBack, actorId, onActo
       aria-label={item.title || 'Content details'}
     >
       <div
-        className="relative mx-auto min-h-screen max-w-5xl bg-paper shadow-soft sm:min-h-0 sm:rounded-lg"
+        className="mx-auto min-h-screen max-w-5xl bg-paper shadow-soft sm:min-h-0 sm:rounded-lg"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-20 flex gap-2 sm:right-4">
+        <div className="flex justify-end gap-2 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
           <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-ink/5" onClick={onBack} aria-label={t('Back to previous detail')} title={t('Back to previous detail')}><Undo2 className="h-5 w-5" aria-hidden="true" /></button>
           <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-coral hover:text-white" onClick={onClose} aria-label={t('Close all details')} title={t('Close all details')}><X className="h-5 w-5" aria-hidden="true" /></button>
         </div>
         {actorId !== null ? <ActorPanel actorId={actorId} language={language} onOpen={openActorTitle} /> : <>
         <div className="relative grid min-h-[20rem] md:grid-cols-[0.9fr_1.1fr]">
           <div className="flex items-center justify-center bg-ink/5 p-4"><ContentImage className="max-h-[65vh] w-full object-contain md:max-h-[36rem]" src={detailImageUrl(item.imageUrl)} alt="" /></div>
-          <div className="flex flex-col justify-end p-5 sm:p-8 md:pt-20">
+          <div className="flex flex-col justify-end p-5 sm:p-8">
             <div className="mb-3"><SaveButton item={item} /></div>
             <button className="mb-3 inline-flex min-h-11 w-fit items-center gap-2 text-sm font-bold text-sea" onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setShareStatus('Link copied'); } catch { setShareStatus(window.location.href); } }}><Share2 className="h-4 w-4" />{t("Copy link")}</button>
             {shareStatus && <p role="status" className="mb-3 break-all text-xs text-sea">{t(shareStatus)}</p>}
