@@ -13,7 +13,6 @@ import {
   type ChatCitation,
 } from '../api/backend';
 import type { KWaveContent, Language } from '../types/content';
-import { clarifyCatalogAnswer } from '../utils/chatAnswers';
 import { citedAnswerSegments } from '../utils/chatCitations';
 import { displayText } from '../utils/displayText';
 
@@ -23,6 +22,7 @@ type ChatMessage = {
   text: string;
   suggestions?: RecommendationApiResponse[];
   citations?: ChatCitation[];
+  retry?: { message: string; history: ChatTurnPayload[] };
 };
 
 type ChatWidgetProps = {
@@ -99,7 +99,7 @@ export function ChatWidget({
 
   const contextPayload = useMemo(() => (contextItem ? toChatContext(contextItem) : undefined), [contextItem]);
 
-  const submit = async (event?: FormEvent, prompt?: string) => {
+  const submit = async (event?: FormEvent, prompt?: string, retry?: ChatMessage) => {
     event?.preventDefault();
     const message = (prompt ?? input).trim();
     if (!message || isSending) {
@@ -107,8 +107,8 @@ export function ChatWidget({
     }
 
     const userMessage: ChatMessage = { id: createId(), role: 'user', text: message };
-    const history = toHistory(messages);
-    setMessages((current) => [...current, userMessage]);
+    const history = retry?.retry?.history ?? toHistory(messages);
+    setMessages((current) => retry ? current.filter(item => item.id !== retry.id) : [...current, userMessage]);
     setInput('');
     setIsSending(true);
 
@@ -123,8 +123,7 @@ export function ChatWidget({
       if (activeControllerRef.current !== controller) {
         return;
       }
-      const fallback = buildCatalogFallback(message, language, contextItem, allContent);
-      setMessages((current) => [...current, toAssistantMessage(clarifyCatalogAnswer(fallback, message, language, contextItem))]);
+      setMessages((current) => [...current, { id: createId(), role: 'assistant', text: copy.error, retry: { message, history } }]);
     } finally {
       window.clearTimeout(timeoutId);
       if (activeControllerRef.current === controller) {
@@ -202,7 +201,7 @@ export function ChatWidget({
 
           <div ref={scrollRef} className="scrollbar-hide flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
             {messages.map((message) => (
-              <ChatBubble key={message.id} message={message} onOpenSuggestion={openSuggestion} />
+              <ChatBubble key={message.id} message={message} onOpenSuggestion={openSuggestion} onRetry={() => void submit(undefined, message.retry?.message, message)} isSending={isSending} />
             ))}
             {!contextItem && messages.length === 1 ? (
               <div className="flex flex-wrap gap-2">
@@ -255,7 +254,7 @@ export function ChatWidget({
   );
 }
 
-function ChatBubble({ message, onOpenSuggestion }: { message: ChatMessage; onOpenSuggestion: (item: RecommendationApiResponse) => void }) {
+function ChatBubble({ message, onOpenSuggestion, onRetry, isSending }: { message: ChatMessage; onOpenSuggestion: (item: RecommendationApiResponse) => void; onRetry: () => void; isSending: boolean }) {
   const t = useUI();
   const [expanded, setExpanded] = useState(false);
   const isUser = message.role === 'user';
@@ -266,6 +265,7 @@ function ChatBubble({ message, onOpenSuggestion }: { message: ChatMessage; onOpe
           ? <a key={index} href={segment.url} target="_blank" rel="noopener noreferrer" title={segment.title} aria-label={`Source: ${segment.title}`} className="font-bold text-sea underline underline-offset-2">{segment.text}</a>
           : <span key={index}>{isUser ? segment.text : displayText(segment.text, false)}</span>)}
       </div>
+      {message.retry && <div role="alert"><button type="button" disabled={isSending} onClick={onRetry} className="min-h-11 text-sm font-bold text-sea disabled:opacity-40">{t('Try again')}</button></div>}
       {message.suggestions && message.suggestions.length > 0 ? (
         <div className="mt-2 space-y-2">
           {message.suggestions.slice(0, expanded ? undefined : 3).map((suggestion) => (
@@ -299,7 +299,7 @@ function toAssistantMessage(response: ChatApiResponse): ChatMessage {
 
 function toHistory(messages: ChatMessage[]): ChatTurnPayload[] {
   return messages
-    .filter((message) => message.id !== 'welcome')
+    .filter((message) => message.id !== 'welcome' && !message.retry)
     .slice(-6)
     .map((message) => ({ role: message.role, content: message.text }));
 }
@@ -325,31 +325,6 @@ function matchesType(item: KWaveContent, type: RecommendationApiResponse['conten
   return item.kind === type || (type === 'idol' && item.kind === 'idol');
 }
 
-function buildCatalogFallback(message: string, language: Language, context: KWaveContent | null, content: KWaveContent[]): ChatApiResponse {
-  const normalized = message.toLocaleLowerCase();
-  const terms = normalized.split(/[^\p{L}\p{N}]+/u).filter(term => term.length >= 2);
-  const wantsVideo = ['movie', 'film', 'drama', '영화', '드라마', '映画', 'ドラマ', '电影', '电视剧'].some(term => normalized.includes(term));
-  const wantsKpop = ['song', 'music', 'idol', 'artist', 'k-pop', 'kpop', '노래', '아이돌', '音楽', 'アイドル', '歌曲', '艺人'].some(term => normalized.includes(term));
-  const ranked = content.filter(item => item.kind !== 'food')
-    .filter(item => !wantsVideo || wantsKpop || item.kind === 'movie' || item.kind === 'drama')
-    .filter(item => !wantsKpop || wantsVideo || item.kind === 'song' || item.kind === 'idol')
-    .map((item, index) => {
-      const haystack = `${item.title} ${item.subtitle} ${item.tags.join(' ')} ${item.description}`.toLocaleLowerCase();
-      return { item, index, score: terms.reduce((score, term) => score + (haystack.includes(term) ? 2 : 0), 0) + (context?.id === item.id ? 20 : 0) };
-    }).sort((a, b) => b.score - a.score || a.index - b.index).slice(0, 3).map(({ item }) => recommendationFromItem(item));
-  const titles = ranked.map(item => item.title).join(', ');
-  const answer = language === 'zh'
-    ? `演示目录中的相关内容：${titles || '没有找到结果'}。连接服务器后可获得基于数据库的详细回答。`
-    : language === 'ja'
-      ? `デモカタログの関連コンテンツ：${titles || '見つかりませんでした'}。サーバー接続後はデータベースに基づく詳しい回答を利用できます。`
-      : `From the demo catalog, try ${titles || 'another title or genre'}. Connect the backend for detailed database-grounded answers.`;
-  return { answer, suggestions: ranked, responseMode: 'catalog' };
-}
-
-function recommendationFromItem(item: KWaveContent): RecommendationApiResponse {
-  const domainId = getNumericId(item.id);
-  return { id: item.id, contentType: item.kind === 'food' ? 'song' : item.kind, domainId, contentId: item.contentId ?? domainId, title: item.title, subtitle: item.subtitle, imageUrl: item.imageUrl, tags: item.tags, description: item.description, score: 1, reasons: ['Demo catalog'] };
-}
 
 
 function createId(): string {

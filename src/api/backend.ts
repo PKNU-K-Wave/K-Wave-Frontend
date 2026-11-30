@@ -1,5 +1,7 @@
 import type { RecommendationPreference } from '../utils/recommendations';
 import { displayData } from '../utils/displayText';
+import { normalizeChatResponse } from '../utils/chatResponse';
+import { detailImageUrl } from '../utils/imageUrl';
 import { groupTrends, safeTrendUrl } from '../utils/trends';
 import type { TrendGroups } from '../types/trends';
 import type { FoodContent, FoodInfo, RecipeDetail, RecipeSummary, IdolContent, KWaveContent, Language, Person, SongContent, VideoContent } from '../types/content';
@@ -560,7 +562,7 @@ export async function fetchRecommendations(
 }
 
 export async function sendChatMessage(payload: ChatRequestPayload, signal?: AbortSignal): Promise<ChatApiResponse> {
-  return postRequest<ChatApiResponse>('/api/v1/chat', payload, signal);
+  return normalizeChatResponse(await postRequest<unknown>('/api/v1/chat', payload, signal));
 }
 
 export function resolveVideoRelations(video: VideoContent, allContent: KWaveContent[]): VideoContent {
@@ -588,7 +590,7 @@ function mapVideoToContent(video: VideoSummaryResponse | VideoDetailResponse): V
     kind,
     title: video.title,
     subtitle: genres.length > 0 ? genres.slice(0, 2).join(', ') : `Korean ${typeLabel.toLowerCase()}`,
-    imageUrl: video.posterUrl || FALLBACK_VIDEO_IMAGE_URL,
+    imageUrl: detailImageUrl(video.posterUrl || FALLBACK_VIDEO_IMAGE_URL),
     thumbnailUrl: video.posterThumbUrl || undefined,
     tags: unique([typeLabel, ...genres]),
     genres,

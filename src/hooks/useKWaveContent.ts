@@ -1,11 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchFoodPage, fetchKPopContent, fetchVideoContent, resolveVideoRelations } from '../api/backend';
-import {
-  allContent as mockAllContent,
-  idols as mockIdols,
-  songs as mockSongs,
-  videos as mockVideos,
-} from '../data/mockContent';
 import type { FoodContent, IdolContent, KWaveContent, Language, SongContent, VideoContent } from '../types/content';
 
 type ContentState = {
@@ -15,19 +9,21 @@ type ContentState = {
   idols: IdolContent[];
   foods: FoodContent[];
   foodError: boolean;
+  videoError: boolean;
+  kpopError: boolean;
   isLoading: boolean;
-  isUsingFallback: boolean;
   retry: () => void;
 };
 
 export function useKWaveContent(language: Language): ContentState {
-  const [videos, setVideos] = useState<VideoContent[]>(mockVideos);
-  const [songs, setSongs] = useState<SongContent[]>(mockSongs);
-  const [idols, setIdols] = useState<IdolContent[]>(mockIdols);
+  const [videos, setVideos] = useState<VideoContent[]>([]);
+  const [songs, setSongs] = useState<SongContent[]>([]);
+  const [idols, setIdols] = useState<IdolContent[]>([]);
+  const [videoError, setVideoError] = useState(false);
+  const [kpopError, setKpopError] = useState(false);
   const [foods, setFoods] = useState<FoodContent[]>([]);
   const [foodError, setFoodError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [isUsingFallback, setIsUsingFallback] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -46,12 +42,13 @@ export function useKWaveContent(language: Language): ContentState {
       const videoContent = videoResult.status === 'fulfilled' ? videoResult.value : null;
       const kpopContent = kpopResult.status === 'fulfilled' ? kpopResult.value : null;
 
-      setVideos(videoContent ?? mockVideos);
-      setSongs(kpopContent?.songs ?? mockSongs);
-      setIdols(kpopContent?.idols ?? mockIdols);
+      setVideos(videoContent ?? []);
+      setSongs(kpopContent?.songs ?? []);
+      setIdols(kpopContent?.idols ?? []);
+      setVideoError(videoResult.status === 'rejected');
+      setKpopError(kpopResult.status === 'rejected');
       setFoods(foodResult.status === 'fulfilled' ? foodResult.value.content : []);
       setFoodError(foodResult.status === 'rejected');
-      setIsUsingFallback(videoResult.status === 'rejected' || kpopResult.status === 'rejected');
       setIsLoading(false);
     });
 
@@ -71,14 +68,15 @@ export function useKWaveContent(language: Language): ContentState {
   );
 
   return {
-    allContent: currentAllContent.length > 0 ? currentAllContent : mockAllContent,
+    allContent: currentAllContent,
     videos: resolvedVideos,
     songs,
     idols,
     foods,
     foodError,
+    videoError,
+    kpopError,
     isLoading,
-    isUsingFallback,
     retry: () => setAttempt(value => value + 1),
   };
 }

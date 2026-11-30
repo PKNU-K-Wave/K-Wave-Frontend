@@ -32,7 +32,6 @@ export function HomePage({ content, onOpen, onSelectCategory, onTimeMachine }: H
       <FeaturedCarousel items={featuredItems} onOpen={onOpen} />
       <KTrend />
       <TimeMachineEntry onOpen={onTimeMachine} />
-      {content.isUsingFallback && <div role="status" className="mt-4 border-b border-ink/10 pb-4 text-sm text-ink/60">{t("Sample content · Live titles are unavailable right now.")}<button className="min-h-11 font-bold text-sea" onClick={content.retry}>{t("Try again")}</button></div>}
 
       <section className="mt-8 sm:mt-12">
         <SectionHeader
@@ -40,6 +39,7 @@ export function HomePage({ content, onOpen, onSelectCategory, onTimeMachine }: H
           title={t("K-Video")}
           description={t("Discover Korean movies, dramas and their music.")}
         />
+        {content.videoError && <LoadError message="Could not load videos." onRetry={content.retry} />}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {previewVideos.map((item) => (
             <ContentCard key={item.id} item={item} onOpen={onOpen} />
@@ -60,6 +60,7 @@ export function HomePage({ content, onOpen, onSelectCategory, onTimeMachine }: H
           title={t("K-POP")}
           description={t("Tracks, artists and the stories behind the music.")}
         />
+        {content.kpopError && <LoadError message="Could not load songs." onRetry={content.retry} />}
         <div className="space-y-8">
           <PreviewPanel
             label={t("Tracks")}
@@ -124,6 +125,11 @@ export function HomePage({ content, onOpen, onSelectCategory, onTimeMachine }: H
   );
 }
 
+function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const t = useUI();
+  return <p role="status" className="mb-4 text-sm text-ink/60">{t(message)} <button className="min-h-11 font-bold text-sea" onClick={onRetry}>{t('Try again')}</button></p>;
+}
+
 function FeaturedCarousel({ items, onOpen }: { items: KWaveContent[]; onOpen: (item: KWaveContent) => void }) {
   const t = useUI();
   const [activeIndex, setActiveIndex] = useState(0);
@@ -152,7 +158,7 @@ function FeaturedCarousel({ items, onOpen }: { items: KWaveContent[]; onOpen: (i
     return null;
   }
 
-  const activeItem = items[activeIndex];
+  const activeItem = items[activeIndex] ?? items[0];
   const kind = featuredKind[activeItem.kind];
   const KindIcon = kind.icon;
 
