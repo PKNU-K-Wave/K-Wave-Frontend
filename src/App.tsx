@@ -36,7 +36,7 @@ const navItems: Array<{ view: View; label: string; icon: LucideIcon }> = [
 
 function App() {
   const auth = useAuth();
-  const { route, navigate } = useNavigation();
+  const { route, navigate, closeDetails, backDetail } = useNavigation();
   const view = isGoogleCallback && auth.status === 'loading' || isGoogleSignInEntry && auth.status === 'loading' ? 'login' : route.view;
   const setView = useCallback((next: View) => { if (view === 'login' && next !== 'login') writeState('save-intent', null); setFromSearch(false); setIsChatOpen(false); navigate({ view: next, query: '', detail: null }); }, [navigate, view]);
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -106,7 +106,7 @@ function App() {
   const openItem = useCallback((item: KWaveContent) => {
     itemCache.current.set(item.id, item);
     setSelectedItem(item);
-    navigate({ ...route, detail: item.id, contentId: item.contentId });
+    navigate({ ...route, detail: item.id, contentId: item.contentId, actorId: undefined });
   }, [navigate, route]);
 
   useEffect(() => {
@@ -133,7 +133,7 @@ function App() {
   };
 
   const askAboutItem = (item: KWaveContent) => {
-    navigate({ ...route, detail: null, contentId: undefined }, true);
+    navigate({ ...route, detail: null, contentId: undefined, actorId: undefined }, true);
     setSelectedItem(null);
     setDetailRequest(null);
     setChatContext(item);
@@ -206,7 +206,10 @@ function App() {
         onRetry={() => setDetailRetry(detailRetry + 1)}
         item={selectedItem}
         allContent={content.allContent}
-        onClose={() => { if (window.history.state?.detailEntry) window.history.back(); else navigate({ ...route, detail: null, contentId: undefined }, true); }}
+        onClose={closeDetails}
+        onBack={backDetail}
+        actorId={route.actorId ?? null}
+        onActor={actorId => navigate({ ...route, actorId })}
         onOpenRelated={openItem}
         onAsk={askAboutItem}
       />

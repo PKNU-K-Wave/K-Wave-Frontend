@@ -3,6 +3,8 @@ import type { Language } from '../types/content';
 
 export const UIContext = createContext<Language>('en');
 const translations: Record<string, [string, string]> = {
+  'Back to previous detail': ['返回上一详情', '前の詳細に戻る'],
+  'Close all details': ['关闭所有详情', '詳細をすべて閉じる'],
   'No taste options available.': ['暂无可选偏好。', '選択できる好みがありません。'],
   'Food in this title': ['作品中的美食', 'この作品に登場する料理'],
   'Seen in': ['登场作品', 'この料理が登場する作品'],

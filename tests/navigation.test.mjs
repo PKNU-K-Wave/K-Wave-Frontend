@@ -19,6 +19,41 @@ test('deep-link seeds preserve artist/song domain and content IDs without guessi
   assert.equal(nav.detailSeed('song-8').contentId,undefined);
   assert.equal(nav.detailSeed('video-419').contentId,419);
 });
+
+test('detail history records the original list and counts nested actor and content entries',()=>{
+  const list={view:'search',query:'film',detail:null};
+  const title={view:'video',query:'',detail:'video-12',contentId:12};
+  const first=nav.detailHistory(title,list,null,false);
+  assert.equal(first.detailDepth,1);assert.equal(first.detailOrigin,'#/search?q=film');
+  const actor={...title,actorId:5};
+  const second=nav.detailHistory(actor,title,first,false);
+  assert.equal(second.detailDepth,2);
+  const next={...title,detail:'video-13',contentId:13};
+  const third=nav.detailHistory(next,actor,second,false);
+  assert.equal(third.detailDepth,3);assert.equal(third.detailOrigin,first.detailOrigin);
+  assert.equal(nav.detailHistory(next,actor,second,true).detailDepth,2);
+  assert.equal(nav.readDetailHistory(next,third).origin.view,'search');
+  assert.equal(nav.readDetailHistory(next,third).origin.query,'film');
+});
+
+test('direct links and untrusted legacy history never assume a previous app entry',()=>{
+  const title={view:'timeline',query:'',year:2019,detail:'video-12',contentId:12};
+  for(const state of [null,{}, {kwave:true,detailEntry:true}, {kwave:true,detailEntry:true,detailDepth:-1,detailOrigin:'#/'}])assert.equal(nav.readDetailHistory(title,state).depth,0);
+  const child=nav.detailHistory({...title,detail:'video-13'},title,null,false);
+  assert.equal(child.detailDepth,1);
+  assert.equal(child.detailOrigin,'#/time-machine?year=2019');
+  const closed=nav.withoutDetail({...title,actorId:5});
+  assert.equal(closed.actorId,undefined);assert.equal(closed.detail,null);assert.equal(closed.year,2019);
+  assert.equal(nav.detailHistory(closed,title,child,true).detailDepth,0);
+});
+
+test('actor subviews round trip only inside video details',()=>{
+  const route={view:'video',query:'',detail:'video-12',contentId:12,actorId:5};
+  assert.deepEqual(nav.readRoute(nav.routeHash(route)),route);
+  assert.equal(nav.readRoute('#/video?actorId=5').actorId,undefined);
+  assert.equal(nav.readRoute('#/video?detail=video-12&actorId=-5').actorId,undefined);
+  assert.equal(nav.readRoute('#/kpop?detail=song-12&actorId=5').actorId,undefined);
+});
 test('optional session storage rejects malformed and incompatible persisted state',()=>{
   const data=new Map();globalThis.sessionStorage={getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)};
   state.writeState('page',3);assert.equal(state.readState('page',0),3);

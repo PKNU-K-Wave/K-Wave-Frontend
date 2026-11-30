@@ -1,10 +1,12 @@
 import { useUI } from "../utils/ui";
 import { ContentImage } from "./ContentImage";
 import { FoodDetails as LiveFoodDetails } from './FoodDetails';
-import { ExternalLink, Instagram, Link2, MessageCircle, Music2, Play, Quote, Users, X, Share2 } from 'lucide-react';
+import { ExternalLink, Instagram, Link2, MessageCircle, Music2, Play, Quote, Users, X, Share2, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ActorPanel } from './ActorPanel';
+import { KWaveMark } from './KWaveMark';
+import { detailScrollTop, useDetailScroll } from '../hooks/useDetailScroll';
 import { SongPreview } from './SongPreview';
 import { SaveButton } from './SaveButton';
 import { VideoConnections } from './VideoConnections';
@@ -19,6 +21,9 @@ type DetailModalProps = {
   item: KWaveContent | null;
   allContent: KWaveContent[];
   onClose: () => void;
+  onBack: () => void;
+  actorId: number | null;
+  onActor: (id: number) => void;
   onOpenRelated: (item: KWaveContent) => void;
   onAsk: (item: KWaveContent) => void;
   language: Language;
@@ -27,11 +32,14 @@ type DetailModalProps = {
   onRetry?: () => void;
 };
 
-export function DetailModal({ item, allContent, onClose, onOpenRelated, onAsk, language, loading, error, onRetry }: DetailModalProps) {
+export function DetailModal({ item, allContent, onClose: closeDetails, onBack, actorId, onActor: navigateActor, onOpenRelated: navigateRelated, onAsk, language, loading, error, onRetry }: DetailModalProps) {
   const t = useUI();
-  const [actorId, setActorId] = useState<number | null>(null);
   const [shareStatus, setShareStatus] = useState('');
   const dialog = useRef<HTMLDivElement>(null);
+  const saveScroll = useDetailScroll(dialog, item?.id, actorId);
+  const onClose = useCallback(() => { saveScroll(); closeDetails(); }, [saveScroll, closeDetails]);
+  const onActor = (id: number) => { saveScroll(); navigateActor(id); };
+  const onOpenRelated = useCallback((next: KWaveContent) => { saveScroll(); navigateRelated(next); }, [saveScroll, navigateRelated]);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const hasItem = Boolean(item);
@@ -42,7 +50,10 @@ export function DetailModal({ item, allContent, onClose, onOpenRelated, onAsk, l
     const wasInert = root?.inert ?? false;
     if (root) root.inert = true;
     const focusable = () => Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input,select,textarea,[tabindex="0"]') ?? []).filter(element => element.getClientRects().length > 0);
-    const timer = window.setTimeout(() => (focusable()[0] ?? dialog.current)?.focus(), 0);
+    const timer = window.setTimeout(() => {
+      const target = detailScrollTop(window.history.state) > 0 ? dialog.current : focusable()[0] ?? dialog.current;
+      target?.focus({ preventScroll: true });
+    }, 0);
     const keydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); closeRef.current(); }
       if (event.key !== 'Tab') return;
@@ -53,9 +64,8 @@ export function DetailModal({ item, allContent, onClose, onOpenRelated, onAsk, l
     };
     document.addEventListener('keydown', keydown);
     return () => { window.clearTimeout(timer); document.removeEventListener('keydown', keydown); if (root) root.inert = wasInert; if (previous?.isConnected) previous.focus({ preventScroll: true }); };
-  }, [hasItem, item?.id]);
+  }, [hasItem, item?.id, actorId]);
   const openActorTitle = useCallback((next: KWaveContent) => {
-    setActorId(null);
     onOpenRelated(next);
   }, [onOpenRelated]);
   if (!item) {
@@ -76,12 +86,20 @@ export function DetailModal({ item, allContent, onClose, onOpenRelated, onAsk, l
         className="mx-auto min-h-screen max-w-5xl bg-paper shadow-soft sm:min-h-0 sm:rounded-lg"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="pointer-events-none sticky top-0 z-20 flex h-0 justify-end pr-3">
-          <button className="pointer-events-auto mt-[max(0.75rem,env(safe-area-inset-top))] grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink shadow transition hover:bg-coral hover:text-white" onClick={onClose} aria-label={t('Close detail')}><X className="h-5 w-5" /></button>
+        <div className="flex items-center justify-between gap-3 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
+          <div className="flex min-w-0 items-center gap-2"><KWaveMark className="h-8 w-8" /><span className="bg-gradient-to-r from-[#b85b55] to-[#347a73] bg-clip-text text-base font-black text-transparent sm:text-lg">K-Wave</span></div>
+          <div className="flex shrink-0 gap-2">
+          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-ink/5" onClick={() => { saveScroll(); onBack(); }} aria-label={t('Back to previous detail')} title={t('Back to previous detail')}><Undo2 className="h-5 w-5" aria-hidden="true" /></button>
+          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-coral hover:text-white" onClick={onClose} aria-label={t('Close all details')} title={t('Close all details')}><X className="h-5 w-5" aria-hidden="true" /></button>
+          </div>
         </div>
-        {actorId !== null ? <ActorPanel actorId={actorId} language={language} onBack={() => setActorId(null)} onOpen={openActorTitle} /> : <>
+        {actorId !== null ? <ActorPanel actorId={actorId} language={language} onOpen={openActorTitle} /> : <>
         <div className="relative grid min-h-[20rem] md:grid-cols-[0.9fr_1.1fr]">
-          <div className="flex items-center justify-center bg-ink/5 p-4"><ContentImage className="max-h-[65vh] w-full object-contain md:max-h-[36rem]" src={detailImageUrl(item.imageUrl)} alt="" /></div>
+          <div className={`flex justify-center bg-ink/5 p-4 ${item.kind === 'food' ? 'self-start items-start' : 'items-center'}`}>
+            {item.kind === 'food' ? <div data-food-detail-image className="aspect-[4/3] w-full overflow-hidden">
+              <ContentImage className="h-full w-full object-contain" src={detailImageUrl(item.imageUrl)} alt="" loading="eager" />
+            </div> : <ContentImage className="max-h-[65vh] w-full object-contain md:max-h-[36rem]" src={detailImageUrl(item.imageUrl)} alt="" />}
+          </div>
           <div className="flex flex-col justify-end p-5 sm:p-8">
             <div className="mb-3"><SaveButton item={item} /></div>
             <button className="mb-3 inline-flex min-h-11 w-fit items-center gap-2 text-sm font-bold text-sea" onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setShareStatus('Link copied'); } catch { setShareStatus(window.location.href); } }}><Share2 className="h-4 w-4" />{t("Copy link")}</button>
@@ -107,7 +125,7 @@ export function DetailModal({ item, allContent, onClose, onOpenRelated, onAsk, l
         <div className="grid gap-6 p-5 sm:gap-8 sm:p-8 md:grid-cols-[1fr_18rem]">
           <main className="min-w-0">
             {item.kind === 'movie' || item.kind === 'drama' ? (
-              <VideoDetails item={item} language={language} allContent={allContent} onOpenRelated={onOpenRelated} onActor={setActorId} />
+              <VideoDetails item={item} language={language} allContent={allContent} onOpenRelated={onOpenRelated} onActor={onActor} />
             ) : null}
             {item.kind === 'song' ? <SongDetails item={item} allContent={allContent} onOpenRelated={onOpenRelated} language={language} /> : null}
             {item.kind === 'idol' ? <IdolDetails item={item} allContent={allContent} onOpenRelated={onOpenRelated} /> : null}
