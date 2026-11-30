@@ -1,11 +1,11 @@
 import { useUI } from "../utils/ui";
 import { ContentImage } from "./ContentImage";
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { fetchActor, fetchVideoDetailContent } from '../api/backend';
 import type { KWaveContent, Language } from '../types/content';
 
-export function ActorPanel({ actorId, language, onBack, onOpen }: { actorId: number; language: Language; onBack: () => void; onOpen: (item: KWaveContent) => void }) {
+export function ActorPanel({ actorId, language, onOpen }: { actorId: number; language: Language; onOpen: (item: KWaveContent) => void }) {
   const t = useUI();
   const [data, setData] = useState<Awaited<ReturnType<typeof fetchActor>> | null>(null);
   const [error, setError] = useState(false);
@@ -24,7 +24,6 @@ export function ActorPanel({ actorId, language, onBack, onOpen }: { actorId: num
     return () => controller.abort();
   }, [filmId, language, onOpen]);
   return <div className="p-5 sm:p-8">
-    <button onClick={onBack} className="mb-6 flex min-h-11 items-center gap-2 font-bold"><ArrowLeft className="h-5 w-5" />{t("Back to title")}</button>
     {error ? <div role="alert">{t("Could not load this actor.")}<button onClick={() => setRetry(retry + 1)} className="min-h-11 underline">{t("Try again")}</button></div> : !data ? <p role="status">{t("Loading actor...")}</p> : <>
       <div className="flex items-center gap-5">{data.profile.profileUrl && <ContentImage src={data.profile.profileUrl} alt="" className="h-36 w-28 rounded-lg object-cover" />}<div className="min-w-0"><h2 className="break-words text-2xl font-black">{data.profile.name}</h2><p className="mt-2 text-sm text-sea">{data.profile.filmographyCount} {t("titles")}</p></div></div>
       <h3 className="mb-4 mt-8 text-lg font-bold">{t("Filmography")}</h3>

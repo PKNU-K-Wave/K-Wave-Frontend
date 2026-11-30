@@ -1,7 +1,7 @@
 import { useUI } from "../utils/ui";
 import { ContentImage } from "./ContentImage";
 import { FoodDetails as LiveFoodDetails } from './FoodDetails';
-import { ExternalLink, Instagram, Link2, MessageCircle, Music2, Play, Quote, Users, X, Share2 } from 'lucide-react';
+import { ExternalLink, Instagram, Link2, MessageCircle, Music2, Play, Quote, Users, X, Share2, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ActorPanel } from './ActorPanel';
@@ -19,6 +19,9 @@ type DetailModalProps = {
   item: KWaveContent | null;
   allContent: KWaveContent[];
   onClose: () => void;
+  onBack: () => void;
+  actorId: number | null;
+  onActor: (id: number) => void;
   onOpenRelated: (item: KWaveContent) => void;
   onAsk: (item: KWaveContent) => void;
   language: Language;
@@ -27,9 +30,8 @@ type DetailModalProps = {
   onRetry?: () => void;
 };
 
-export function DetailModal({ item, allContent, onClose, onOpenRelated, onAsk, language, loading, error, onRetry }: DetailModalProps) {
+export function DetailModal({ item, allContent, onClose, onBack, actorId, onActor, onOpenRelated, onAsk, language, loading, error, onRetry }: DetailModalProps) {
   const t = useUI();
-  const [actorId, setActorId] = useState<number | null>(null);
   const [shareStatus, setShareStatus] = useState('');
   const dialog = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -42,7 +44,7 @@ export function DetailModal({ item, allContent, onClose, onOpenRelated, onAsk, l
     const wasInert = root?.inert ?? false;
     if (root) root.inert = true;
     const focusable = () => Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input,select,textarea,[tabindex="0"]') ?? []).filter(element => element.getClientRects().length > 0);
-    const timer = window.setTimeout(() => (focusable()[0] ?? dialog.current)?.focus(), 0);
+    const timer = window.setTimeout(() => { (focusable()[0] ?? dialog.current)?.focus(); if (dialog.current) dialog.current.scrollTop = 0; }, 0);
     const keydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); closeRef.current(); }
       if (event.key !== 'Tab') return;
@@ -53,9 +55,8 @@ export function DetailModal({ item, allContent, onClose, onOpenRelated, onAsk, l
     };
     document.addEventListener('keydown', keydown);
     return () => { window.clearTimeout(timer); document.removeEventListener('keydown', keydown); if (root) root.inert = wasInert; if (previous?.isConnected) previous.focus({ preventScroll: true }); };
-  }, [hasItem, item?.id]);
+  }, [hasItem, item?.id, actorId]);
   const openActorTitle = useCallback((next: KWaveContent) => {
-    setActorId(null);
     onOpenRelated(next);
   }, [onOpenRelated]);
   if (!item) {
@@ -76,10 +77,11 @@ export function DetailModal({ item, allContent, onClose, onOpenRelated, onAsk, l
         className="mx-auto min-h-screen max-w-5xl bg-paper shadow-soft sm:min-h-0 sm:rounded-lg"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="pointer-events-none sticky top-0 z-20 flex h-0 justify-end pr-3">
-          <button className="pointer-events-auto mt-[max(0.75rem,env(safe-area-inset-top))] grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink shadow transition hover:bg-coral hover:text-white" onClick={onClose} aria-label={t('Close detail')}><X className="h-5 w-5" /></button>
+        <div className="flex justify-end gap-2 border-b border-ink/10 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
+          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-ink/5" onClick={onBack} aria-label={t('Back to previous detail')} title={t('Back to previous detail')}><Undo2 className="h-5 w-5" aria-hidden="true" /></button>
+          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-coral hover:text-white" onClick={onClose} aria-label={t('Close all details')} title={t('Close all details')}><X className="h-5 w-5" aria-hidden="true" /></button>
         </div>
-        {actorId !== null ? <ActorPanel actorId={actorId} language={language} onBack={() => setActorId(null)} onOpen={openActorTitle} /> : <>
+        {actorId !== null ? <ActorPanel actorId={actorId} language={language} onOpen={openActorTitle} /> : <>
         <div className="relative grid min-h-[20rem] md:grid-cols-[0.9fr_1.1fr]">
           <div className="flex items-center justify-center bg-ink/5 p-4"><ContentImage className="max-h-[65vh] w-full object-contain md:max-h-[36rem]" src={detailImageUrl(item.imageUrl)} alt="" /></div>
           <div className="flex flex-col justify-end p-5 sm:p-8">
@@ -107,7 +109,7 @@ export function DetailModal({ item, allContent, onClose, onOpenRelated, onAsk, l
         <div className="grid gap-6 p-5 sm:gap-8 sm:p-8 md:grid-cols-[1fr_18rem]">
           <main className="min-w-0">
             {item.kind === 'movie' || item.kind === 'drama' ? (
-              <VideoDetails item={item} language={language} allContent={allContent} onOpenRelated={onOpenRelated} onActor={setActorId} />
+              <VideoDetails item={item} language={language} allContent={allContent} onOpenRelated={onOpenRelated} onActor={onActor} />
             ) : null}
             {item.kind === 'song' ? <SongDetails item={item} allContent={allContent} onOpenRelated={onOpenRelated} language={language} /> : null}
             {item.kind === 'idol' ? <IdolDetails item={item} allContent={allContent} onOpenRelated={onOpenRelated} /> : null}
