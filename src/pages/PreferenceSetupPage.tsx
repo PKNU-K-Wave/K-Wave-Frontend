@@ -4,6 +4,7 @@ import { useContext, useState } from 'react';
 import { preferenceOptions, selectPreferenceCategory, type RecommendationPreference } from '../utils/recommendations';
 import { usePreferenceTags } from '../hooks/usePreferenceTags';
 import { saveUserPreference } from '../utils/preferenceStorage';
+import { isTasteSelected, toggleTasteOption } from '../utils/tasteOptions';
 
 const categoryIcons = { video: Clapperboard, kpop: Music2, food: Soup };
 
@@ -31,7 +32,7 @@ export function PreferenceSetupPage({ userId, onComplete, onSkip }: { userId: nu
     </div>
     {tasteOptions.loading && <p role="status" className="mt-8 text-sm text-ink/60">{t('Loading tastes...')}</p>}
     {tasteOptions.failed && <p role="status" className="mt-8 text-sm text-ink/60">{t('Could not load taste options.')} <button className="min-h-11 font-bold text-sea" onClick={tasteOptions.retry}>{t('Retry')}</button></p>}
-    {tags.length > 0 && <section className="mt-8"><h2 className="text-lg font-bold">{t("A little more your style")}</h2><p className="mt-1 text-sm text-ink/55">{t("Optional")}</p><div className="mt-4 flex flex-wrap gap-2">{tags.map(tag => <button key={tag} aria-pressed={preference.tags.includes(tag)} className={`min-h-10 rounded-full px-4 text-sm font-semibold ${preference.tags.includes(tag) ? 'bg-ink text-white' : 'bg-white text-ink/65 ring-1 ring-ink/10'}`} onClick={() => { setSaveError(false); setPreference(current => ({ ...current, tags: current.tags.includes(tag) ? current.tags.filter(value => value !== tag) : [...current.tags, tag] })); }}>{tag}</button>)}</div></section>}
+    {tags.length > 0 && <section className="mt-8"><h2 className="text-lg font-bold">{t("A little more your style")}</h2><p className="mt-1 text-sm text-ink/55">{t("Optional")}</p><div className="mt-4 flex flex-wrap gap-2">{tags.map(tag => <button key={tag.value} aria-pressed={isTasteSelected(preference.tags, tag)} className={`min-h-10 rounded-full px-4 text-sm font-semibold ${isTasteSelected(preference.tags, tag) ? 'bg-ink text-white' : 'bg-white text-ink/65 ring-1 ring-ink/10'}`} onClick={() => { setSaveError(false); setPreference(current => toggleTasteOption(current, tag)); }}>{t(tag.label)}</button>)}</div></section>}
     <p className="mt-8 text-sm leading-6 text-ink/55">{t("Your choices are saved for this account on this browser.")}</p>
     {saveError && <p role="alert" className="mt-3 text-sm text-red-700">{t("Your choices could not be saved. Please allow browser storage and try again.")}</p>}
     <button className="mt-4 min-h-12 w-full rounded-lg bg-ink px-4 text-sm font-bold text-white disabled:opacity-40" disabled={!preference.categories.length} onClick={() => {

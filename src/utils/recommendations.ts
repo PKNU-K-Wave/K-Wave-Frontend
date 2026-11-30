@@ -23,11 +23,6 @@ export const preferenceOptions = {
     { label: 'K-POP', value: 'kpop', kinds: kindGroup.kpop },
     { label: 'K-Food', value: 'food', kinds: kindGroup.food },
   ],
-  tagsByCategory: {
-    video: ['Romance', 'Thriller', 'Comedy', 'OST'],
-    kpop: ['OST', 'Group', 'Solo'],
-    food: ['Home Food', 'Quick', 'One Pan'],
-  },
 };
 
 export const defaultPreference: RecommendationPreference = {
@@ -70,17 +65,13 @@ export function normalizePreferenceCategory(preference: RecommendationPreference
   const group = preferenceOptions.categories.find(option => option.kinds.includes(first));
   if (!group) return { categories: [], tags: [] };
   const categories = preference.categories.filter(kind => group.kinds.includes(kind));
-  return categories.length === preference.categories.length ? preference : { categories, tags: [] };
-}
-
-export function getAvailableTags(categories: ContentKind[]): string[] {
-  const selectedCategoryValues = preferenceOptions.categories
-    .filter((category) => category.kinds.some((kind) => categories.includes(kind)))
-    .map((category) => category.value as keyof typeof preferenceOptions.tagsByCategory);
-
-  return [
-    ...new Set(selectedCategoryValues.flatMap((categoryValue) => preferenceOptions.tagsByCategory[categoryValue])),
-  ];
+  if (categories.length !== preference.categories.length) return { categories, tags: [] };
+  const tags = first === 'food'
+    ? preference.tags.filter(tag => /^[A-Z][A-Z_]*$/.test(tag) && !['OST', 'QUICK', 'HOME_FOOD', 'ONE_PAN'].includes(tag))
+    : first === 'song' || first === 'idol'
+      ? [...new Set(preference.tags.map(tag => ({ Group: 'Group', Solo: 'Solo', '그룹': 'Group', '组合': 'Group', 'グループ': 'Group', '솔로': 'Solo', '独唱': 'Solo', 'ソロ': 'Solo' } as Record<string, string>)[tag]).filter((tag): tag is string => Boolean(tag)))]
+      : preference.tags.filter(tag => tag.toUpperCase() !== 'OST');
+  return tags.length === preference.tags.length && tags.every((tag, index) => tag === preference.tags[index]) ? preference : { categories, tags };
 }
 
 function scoreContent(item: KWaveContent, preference: RecommendationPreference): RecommendedContent {

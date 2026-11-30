@@ -1,7 +1,8 @@
 import { UIContext, useUI } from "../utils/ui";
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { RotateCcw, Sparkles } from 'lucide-react';
-import { fetchRecommendations, recommendationToContent, type RecommendationApiResponse } from '../api/backend';
+import { fetchTasteRecommendations } from '../api/tastePreferences';
+import { isTasteSelected, toggleTasteOption, type TasteOption } from '../utils/tasteOptions';
 import { ContentCard } from './ContentCard';
 import type { KWaveContent } from '../types/content';
 import { useRecommendationPreference } from '../hooks/useRecommendationPreference';
@@ -9,38 +10,33 @@ import { withAccessToken } from '../api/auth';
 import { usePresentationCards } from '../hooks/usePresentationCards';
 import { usePreferenceTags } from '../hooks/usePreferenceTags';
 import {
-  calculateRecommendations,
   defaultPreference,
   selectPreferenceCategory,
   preferenceOptions,
-  type RecommendedContent,
 } from '../utils/recommendations';
 
 type RecommendationPanelProps = {
-  content: KWaveContent[];
   onOpen: (item: KWaveContent) => void;
   userId: number;
 };
 
-export function RecommendationPanel({ content, onOpen, userId }: RecommendationPanelProps) {
+export function RecommendationPanel({ onOpen, userId }: RecommendationPanelProps) {
   const t = useUI();
   const language = useContext(UIContext);
   const [preference, setPreference, saved] = useRecommendationPreference(userId);
   const tasteOptions = usePreferenceTags(preference, language);
   const availableTags = tasteOptions.tags;
   const [failed, setFailed] = useState(false);
-  const localRecommendations = useMemo(
-    () => calculateRecommendations(content, preference, 4),
-    [content, preference],
-  );
-  const [serverRecommendations, setServerRecommendations] = useState<RecommendedContent[] | null>(null);
+  const [serverRecommendations, setServerRecommendations] = useState<KWaveContent[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const recommendations = preference.categories.length ? serverRecommendations ?? localRecommendations : [];
-  const presentation = usePresentationCards(recommendations.map(result => result.item), language);
+  const requestKey = JSON.stringify([preference, language]);
+  const [loadedKey, setLoadedKey] = useState('');
+  const recommendations = preference.categories.length && loadedKey === requestKey ? serverRecommendations : [];
+  const presentation = usePresentationCards(recommendations, language);
 
   useEffect(() => {
     if (preference.categories.length === 0) {
-      setServerRecommendations(null);
+      setServerRecommendations([]);
       setIsLoading(false);
       setFailed(false);
       return;
@@ -51,16 +47,17 @@ export function RecommendationPanel({ content, onOpen, userId }: RecommendationP
     setServerRecommendations([]);
     setFailed(false);
 
-    withAccessToken(token => fetchRecommendations(preference, language, controller.signal, token))
-      .then((response) => mapRecommendations(response))
+    withAccessToken(token => fetchTasteRecommendations(preference, language, controller.signal, token))
       .then((mappedRecommendations) => {
         if (!controller.signal.aborted) {
-          setServerRecommendations([...mappedRecommendations, ...localRecommendations.filter(result => result.item.kind === 'food')].slice(0, 4));
+          setServerRecommendations(mappedRecommendations);
+          setLoadedKey(requestKey);
         }
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setServerRecommendations(null);
+          setServerRecommendations([]);
+          setLoadedKey(requestKey);
           setFailed(true);
         }
       })
@@ -71,17 +68,14 @@ export function RecommendationPanel({ content, onOpen, userId }: RecommendationP
       });
 
     return () => controller.abort();
-  }, [content, preference, localRecommendations, language]);
+  }, [preference, language, requestKey]);
 
   const toggleCategory = (categoryValue: string) => {
     setPreference(current => selectPreferenceCategory(current, categoryValue));
   };
 
-  const toggleTag = (tag: string) => {
-    setPreference((current) => ({
-      ...current,
-      tags: current.tags.includes(tag) ? current.tags.filter((value) => value !== tag) : [...current.tags, tag],
-    }));
+  const toggleTag = (tag: TasteOption) => {
+    setPreference(current => toggleTasteOption(current, tag));
   };
 
   return (
@@ -119,16 +113,16 @@ export function RecommendationPanel({ content, onOpen, userId }: RecommendationP
           <PreferenceGroup title={t("Taste")}>
             {tasteOptions.loading && <p role="status" className="text-xs text-ink/60">{t('Loading tastes...')}</p>}
             {tasteOptions.failed && <p role="status" className="text-xs text-ink/60">{t('Could not load taste options.')} <button className="min-h-11 font-bold text-sea" onClick={tasteOptions.retry}>{t('Retry')}</button></p>}
-            {failed && <p role="status" className="text-xs text-ink/60">{t("Recommendations are offline. Showing available titles.")}</p>}
+            {failed && <p role="status" className="text-xs text-ink/60">{t('Could not load recommendations.')} <button className="min-h-11 font-bold text-sea" onClick={() => setPreference(current => ({ ...current }))}>{t('Retry')}</button></p>}
             {availableTags.length > 0 ? (
               availableTags.map((tag) => (
-                <Chip key={tag} isActive={preference.tags.includes(tag)} onClick={() => toggleTag(tag)}>
-                  {tag}
+                <Chip key={tag.value} isActive={isTasteSelected(preference.tags, tag)} onClick={() => toggleTag(tag)}>
+                  {tag.label}
                 </Chip>
               ))
-            ) : !tasteOptions.loading && (
+            ) : !tasteOptions.loading && !tasteOptions.failed && (
               <p className="rounded-lg bg-ink/5 p-3 text-xs font-semibold leading-5 text-ink/50">
-                {t("Select a category first.")}</p>
+                {t(preference.categories.length ? 'No taste options available.' : 'Select a category first.')}</p>
             )}
           </PreferenceGroup>
         </div>
@@ -151,12 +145,6 @@ export function RecommendationPanel({ content, onOpen, userId }: RecommendationP
       {preference.categories.length > 0 && presentation.failed && <p role="status" className="mt-3 text-sm text-ink/60">{t('Some details could not be loaded.')} <button className="min-h-11 font-bold text-sea" onClick={presentation.retry}>{t('Retry')}</button></p>}
     </section>
   );
-}
-
-function mapRecommendations(
-  recommendations: RecommendationApiResponse[],
-): RecommendedContent[] {
-  return recommendations.map(recommendation => ({ item: recommendationToContent(recommendation), score: recommendation.score, reasons: recommendation.reasons }));
 }
 
 function PreferenceGroup({ title, children }: { title: string; children: React.ReactNode }) {
