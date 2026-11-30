@@ -5,6 +5,8 @@ import { ExternalLink, Instagram, Link2, MessageCircle, Music2, Play, Quote, Use
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ActorPanel } from './ActorPanel';
+import { KWaveMark } from './KWaveMark';
+import { detailScrollTop, useDetailScroll } from '../hooks/useDetailScroll';
 import { SongPreview } from './SongPreview';
 import { SaveButton } from './SaveButton';
 import { VideoConnections } from './VideoConnections';
@@ -30,10 +32,14 @@ type DetailModalProps = {
   onRetry?: () => void;
 };
 
-export function DetailModal({ item, allContent, onClose, onBack, actorId, onActor, onOpenRelated, onAsk, language, loading, error, onRetry }: DetailModalProps) {
+export function DetailModal({ item, allContent, onClose: closeDetails, onBack, actorId, onActor: navigateActor, onOpenRelated: navigateRelated, onAsk, language, loading, error, onRetry }: DetailModalProps) {
   const t = useUI();
   const [shareStatus, setShareStatus] = useState('');
   const dialog = useRef<HTMLDivElement>(null);
+  const saveScroll = useDetailScroll(dialog, item?.id, actorId);
+  const onClose = useCallback(() => { saveScroll(); closeDetails(); }, [saveScroll, closeDetails]);
+  const onActor = (id: number) => { saveScroll(); navigateActor(id); };
+  const onOpenRelated = useCallback((next: KWaveContent) => { saveScroll(); navigateRelated(next); }, [saveScroll, navigateRelated]);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const hasItem = Boolean(item);
@@ -44,7 +50,10 @@ export function DetailModal({ item, allContent, onClose, onBack, actorId, onActo
     const wasInert = root?.inert ?? false;
     if (root) root.inert = true;
     const focusable = () => Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input,select,textarea,[tabindex="0"]') ?? []).filter(element => element.getClientRects().length > 0);
-    const timer = window.setTimeout(() => { (focusable()[0] ?? dialog.current)?.focus(); if (dialog.current) dialog.current.scrollTop = 0; }, 0);
+    const timer = window.setTimeout(() => {
+      const target = detailScrollTop(window.history.state) > 0 ? dialog.current : focusable()[0] ?? dialog.current;
+      target?.focus({ preventScroll: true });
+    }, 0);
     const keydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); closeRef.current(); }
       if (event.key !== 'Tab') return;
@@ -77,9 +86,12 @@ export function DetailModal({ item, allContent, onClose, onBack, actorId, onActo
         className="mx-auto min-h-screen max-w-5xl bg-paper shadow-soft sm:min-h-0 sm:rounded-lg"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex justify-end gap-2 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
-          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-ink/5" onClick={onBack} aria-label={t('Back to previous detail')} title={t('Back to previous detail')}><Undo2 className="h-5 w-5" aria-hidden="true" /></button>
+        <div className="flex items-center justify-between gap-3 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
+          <div className="flex min-w-0 items-center gap-2"><KWaveMark className="h-8 w-8" /><span className="bg-gradient-to-r from-[#b85b55] to-[#347a73] bg-clip-text text-base font-black text-transparent sm:text-lg">K-Wave</span></div>
+          <div className="flex shrink-0 gap-2">
+          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-ink/5" onClick={() => { saveScroll(); onBack(); }} aria-label={t('Back to previous detail')} title={t('Back to previous detail')}><Undo2 className="h-5 w-5" aria-hidden="true" /></button>
           <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-coral hover:text-white" onClick={onClose} aria-label={t('Close all details')} title={t('Close all details')}><X className="h-5 w-5" aria-hidden="true" /></button>
+          </div>
         </div>
         {actorId !== null ? <ActorPanel actorId={actorId} language={language} onOpen={openActorTitle} /> : <>
         <div className="relative grid min-h-[20rem] md:grid-cols-[0.9fr_1.1fr]">
