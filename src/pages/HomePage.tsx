@@ -7,6 +7,7 @@ import { SectionHeader } from '../components/SectionHeader';
 import { ContentSkeleton } from '../components/ContentSkeleton';
 import { TimeMachineEntry } from '../components/TimeMachineEntry';
 import { KTrend } from '../components/KTrend';
+import { KWaveMark } from '../components/KWaveMark';
 import type { KWaveContent } from '../types/content';
 import type { useKWaveContent } from '../hooks/useKWaveContent';
 
@@ -111,14 +112,17 @@ export function HomePage({ content, onOpen, onSelectCategory, onTimeMachine }: H
         /></div>
       </section>
 
-      <section className="mt-8 border-t border-ink/10 py-6 sm:mt-12 sm:py-8">
-        <div className="grid gap-6 md:grid-cols-[0.7fr_1.3fr] md:items-center">
-          <div>
-            <Music2 className="h-9 w-9 text-coral" />
-            <h2 className="mt-4 text-3xl font-black tracking-normal text-ink">{t("Culture is connected.")}</h2>
+      <section aria-labelledby="home-brand-heading" className="mt-8 border-t border-ink/10 py-8 sm:mt-12 sm:py-12">
+        <div className="grid gap-6 md:mx-auto md:max-w-2xl md:justify-items-center md:text-center">
+          <div className="flex items-center gap-3">
+            <KWaveMark className="h-11 w-11 sm:h-14 sm:w-14" />
+            <span className="bg-gradient-to-r from-[#b85b55] to-[#347a73] bg-clip-text text-2xl font-black tracking-normal text-transparent sm:text-3xl">K-Wave</span>
           </div>
-          <p className="text-sm leading-7 text-ink/65">
-            {t("Follow a movie or drama into its OST, then continue into songs and artist profiles without losing the thread. K-Wave turns separate culture categories into one connected discovery path.")}</p>
+          <div className="min-w-0">
+            <h2 id="home-brand-heading" className="break-words text-2xl font-black leading-snug tracking-normal text-ink">{t("Culture is connected.")}</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-ink/65">
+              {t("Follow a movie or drama into its OST, then continue into songs and artist profiles without losing the thread. K-Wave turns separate culture categories into one connected discovery path.")}</p>
+          </div>
         </div>
       </section>
     </main>
