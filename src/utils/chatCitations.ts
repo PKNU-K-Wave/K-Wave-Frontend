@@ -3,11 +3,11 @@ import type { ChatCitation } from '../api/backend';
 export type AnswerSegment = { text: string; url?: string; title?: string };
 
 export function citedAnswerSegments(answer: string, citations: ChatCitation[] = []): AnswerSegment[] {
-  const characters = Array.from(answer);
+  const characters = Array.from(typeof answer === 'string' ? answer : '');
   const segments: AnswerSegment[] = [];
   let cursor = 0;
   let number = 0;
-  for (const citation of [...citations].sort((a, b) => a.startIndex - b.startIndex)) {
+  for (const citation of (Array.isArray(citations) ? citations : []).filter(value => value && typeof value === 'object').sort((a, b) => a.startIndex - b.startIndex)) {
     let safe = false;
     try {
       const url = new URL(citation.url);

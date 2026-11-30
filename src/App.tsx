@@ -218,7 +218,7 @@ function App() {
         allContent={content.allContent}
         onOpenChange={setIsChatOpen}
         onClearContext={() => setChatContext(null)}
-        onOpenContent={openRecommendedItem}
+        onOpenContent={openItem}
       />}
 
       <nav aria-label={translateUI('Main navigation', language)} className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-paper/95 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-16px_40px_rgba(20,21,31,0.12)] backdrop-blur md:hidden">

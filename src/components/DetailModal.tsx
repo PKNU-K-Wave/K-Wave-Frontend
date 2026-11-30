@@ -9,6 +9,7 @@ import { SongPreview } from './SongPreview';
 import { SaveButton } from './SaveButton';
 import { VideoConnections } from './VideoConnections';
 import { FoodSceneConnections } from './FoodSceneConnections';
+import { detailImageUrl } from '../utils/imageUrl';
 import { SimilarArtists } from './SimilarArtists';
 import { seasonLabel, translationNotice } from '../utils/videoPresentation';
 import type { Language, Person } from '../types/content';
@@ -72,19 +73,15 @@ export function DetailModal({ item, allContent, onClose, onOpenRelated, onAsk, l
       aria-label={item.title || 'Content details'}
     >
       <div
-        className="mx-auto min-h-screen max-w-5xl overflow-hidden bg-paper shadow-soft sm:min-h-0 sm:rounded-lg"
+        className="mx-auto min-h-screen max-w-5xl bg-paper shadow-soft sm:min-h-0 sm:rounded-lg"
         onClick={(event) => event.stopPropagation()}
       >
+        <div className="pointer-events-none sticky top-0 z-20 flex h-0 justify-end pr-3">
+          <button className="pointer-events-auto mt-[max(0.75rem,env(safe-area-inset-top))] grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink shadow transition hover:bg-coral hover:text-white" onClick={onClose} aria-label={t('Close detail')}><X className="h-5 w-5" /></button>
+        </div>
         {actorId !== null ? <ActorPanel actorId={actorId} language={language} onBack={() => setActorId(null)} onOpen={openActorTitle} /> : <>
         <div className="relative grid min-h-[20rem] md:grid-cols-[0.9fr_1.1fr]">
-          <div className="flex items-center justify-center bg-ink/5 p-4"><ContentImage className="max-h-[65vh] w-full object-contain md:max-h-[36rem]" src={item.imageUrl} alt="" /></div>
-          <button
-            className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-white text-ink shadow transition hover:bg-coral hover:text-white"
-            onClick={onClose}
-            aria-label={t("Close detail")}
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center justify-center bg-ink/5 p-4"><ContentImage className="max-h-[65vh] w-full object-contain md:max-h-[36rem]" src={detailImageUrl(item.imageUrl)} alt="" /></div>
           <div className="flex flex-col justify-end p-5 sm:p-8">
             <div className="mb-3"><SaveButton item={item} /></div>
             <button className="mb-3 inline-flex min-h-11 w-fit items-center gap-2 text-sm font-bold text-sea" onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setShareStatus('Link copied'); } catch { setShareStatus(window.location.href); } }}><Share2 className="h-4 w-4" />{t("Copy link")}</button>
