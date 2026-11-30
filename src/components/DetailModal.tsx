@@ -95,7 +95,11 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, a
         </div>
         {actorId !== null ? <ActorPanel actorId={actorId} language={language} onOpen={openActorTitle} /> : <>
         <div className="relative grid min-h-[20rem] md:grid-cols-[0.9fr_1.1fr]">
-          <div className="flex items-center justify-center bg-ink/5 p-4"><ContentImage className="max-h-[65vh] w-full object-contain md:max-h-[36rem]" src={detailImageUrl(item.imageUrl)} alt="" /></div>
+          <div className={`flex justify-center bg-ink/5 p-4 ${item.kind === 'food' ? 'self-start items-start' : 'items-center'}`}>
+            {item.kind === 'food' ? <div data-food-detail-image className="aspect-[4/3] w-full overflow-hidden">
+              <ContentImage className="h-full w-full object-contain" src={detailImageUrl(item.imageUrl)} alt="" loading="eager" />
+            </div> : <ContentImage className="max-h-[65vh] w-full object-contain md:max-h-[36rem]" src={detailImageUrl(item.imageUrl)} alt="" />}
+          </div>
           <div className="flex flex-col justify-end p-5 sm:p-8">
             <div className="mb-3"><SaveButton item={item} /></div>
             <button className="mb-3 inline-flex min-h-11 w-fit items-center gap-2 text-sm font-bold text-sea" onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setShareStatus('Link copied'); } catch { setShareStatus(window.location.href); } }}><Share2 className="h-4 w-4" />{t("Copy link")}</button>
