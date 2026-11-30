@@ -23,7 +23,7 @@ export function ActorPanel({ actorId, language, onOpen }: { actorId: number; lan
     fetchVideoDetailContent(filmId, language, controller.signal).then(value => { if (!controller.signal.aborted) onOpen(value); }).catch(() => { if (!controller.signal.aborted) { setFilmError(true); setFilmId(null); } });
     return () => controller.abort();
   }, [filmId, language, onOpen]);
-  return <div className="p-5 sm:p-8">
+  return <div className="p-5 pt-20 sm:p-8 sm:pt-20">
     {error ? <div role="alert">{t("Could not load this actor.")}<button onClick={() => setRetry(retry + 1)} className="min-h-11 underline">{t("Try again")}</button></div> : !data ? <p role="status">{t("Loading actor...")}</p> : <>
       <div className="flex items-center gap-5">{data.profile.profileUrl && <ContentImage src={data.profile.profileUrl} alt="" className="h-36 w-28 rounded-lg object-cover" />}<div className="min-w-0"><h2 className="break-words text-2xl font-black">{data.profile.name}</h2><p className="mt-2 text-sm text-sea">{data.profile.filmographyCount} {t("titles")}</p></div></div>
       <h3 className="mb-4 mt-8 text-lg font-bold">{t("Filmography")}</h3>
