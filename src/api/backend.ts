@@ -223,6 +223,7 @@ export type ChatTurnPayload = {
 };
 
 export type ChatApiResponse = {
+  conversationToken?: string | null;
   answer: string;
   suggestions: RecommendationApiResponse[];
   responseMode: 'llm' | 'catalog' | 'web';
@@ -232,6 +233,7 @@ export type ChatApiResponse = {
 export type ChatCitation = { url: string; title: string; startIndex: number; endIndex: number };
 
 export type ChatRequestPayload = {
+  conversationToken?: string;
   message: string;
   language: Language;
   context?: ChatContextPayload;
