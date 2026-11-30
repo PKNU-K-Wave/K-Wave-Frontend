@@ -94,7 +94,7 @@ export function RecommendationsPage({ content, onOpenRecommendation, userId, lan
         {recommendationCards.failed && <p role="status" className="mt-3 text-sm text-ink/60">{t('Some details could not be loaded.')} <button className="min-h-11 font-bold text-sea" onClick={recommendationCards.retry}>{t('Retry')}</button></p>}
       </section>
     </div>
-    <details className="border-t border-ink/10 py-5" onToggle={event => setEditingTastes(event.currentTarget.open)}><summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-ink/70"><Settings2 className="h-4 w-4" />{t("Taste preferences")}</summary>{editingTastes && <div className="pt-4"><RecommendationPanel key={userId} userId={userId} content={content.allContent} onOpen={onOpenRecommendation} /></div>}</details>
+    <details className="border-t border-ink/10 py-5" onToggle={event => setEditingTastes(event.currentTarget.open)}><summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-ink/70"><Settings2 className="h-4 w-4" />{t("Taste preferences")}</summary>{editingTastes && <div className="pt-4"><RecommendationPanel key={userId} userId={userId} onOpen={onOpenRecommendation} /></div>}</details>
     <footer className="border-t border-ink/10 py-3"><button onClick={onLogout} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink/55 hover:text-ink"><LogOut className="h-4 w-4" />{language === 'ja' ? 'ログアウト' : language === 'zh' ? '退出登录' : t("Sign out")}</button></footer>
   </main>;
 }

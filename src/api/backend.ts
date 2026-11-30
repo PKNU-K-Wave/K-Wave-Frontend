@@ -324,7 +324,7 @@ export async function fetchVideoCapabilities(signal: AbortSignal) {
   return years ? { years: true, direction: true, ost: true } : unavailable;
 }
 
-export async function fetchVideoGenres(language: Language, type: string, signal: AbortSignal): Promise<VideoGenre[]> {
+export async function fetchVideoGenres(language: Language | 'ko', type: string, signal: AbortSignal): Promise<VideoGenre[]> {
   const params = new URLSearchParams({ lang: language });
   if (type) params.set('type', type);
   const genres = await request<VideoGenre[]>(`/api/v1/videos/genres?${params}`, signal);
