@@ -1,15 +1,16 @@
 import { useContext, useEffect, useState } from 'react';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { fetchRecipeDetail } from '../api/backend';
-import type { FoodContent, Nutrition, RecipeDetail } from '../types/content';
+import type { FoodContent, KWaveContent, Nutrition, RecipeDetail } from '../types/content';
 import { UIContext, useUI } from '../utils/ui';
 import { ContentImage } from './ContentImage';
 import { RecipePicker } from './RecipePicker';
+import { FoodSceneConnections } from './FoodSceneConnections';
 
 function safeLink(value?: string | null) {
   try { const url = new URL(value || ''); return ['https:', 'http:'].includes(url.protocol) ? url.href : undefined; } catch { return undefined; }
 }
-export function FoodDetails({ item }: { item: FoodContent }) {
+export function FoodDetails({ item, onOpen }: { item: FoodContent; onOpen?: (item: KWaveContent) => void }) {
   const t = useUI();
   const language = useContext(UIContext);
   const info = item.foodInfo;
@@ -45,6 +46,7 @@ export function FoodDetails({ item }: { item: FoodContent }) {
         <h3 className="text-lg font-black">{t('Recipes')}</h3>
         {info.recipes?.length ? <RecipePicker recipes={info.recipes} value={selected} onChange={setSelected} /> : <p className="mt-2 text-sm text-ink/60">{t('No linked recipes yet.')}</p>}
       </section>
+      {onOpen && <FoodSceneConnections item={item} language={language} onOpen={onOpen} />}
       {source && <p className="border-t border-ink/10 pt-4 text-xs leading-6 text-ink/55">{t('Image credit')}: {info.imageAuthor || t('Source')} · {info.imageLicense || ''} <a href={source} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-sea underline">{t('View source')}<ExternalLink className="h-3 w-3" /></a></p>}
     </>}
     {loading && <p role="status" className="text-sm text-ink/60">{t('Loading recipe...')}</p>}

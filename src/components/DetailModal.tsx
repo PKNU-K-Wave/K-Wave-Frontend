@@ -8,6 +8,7 @@ import { ActorPanel } from './ActorPanel';
 import { SongPreview } from './SongPreview';
 import { SaveButton } from './SaveButton';
 import { VideoConnections } from './VideoConnections';
+import { FoodSceneConnections } from './FoodSceneConnections';
 import { SimilarArtists } from './SimilarArtists';
 import { seasonLabel, translationNotice } from '../utils/videoPresentation';
 import type { Language, Person } from '../types/content';
@@ -113,7 +114,7 @@ export function DetailModal({ item, allContent, onClose, onOpenRelated, onAsk, l
             ) : null}
             {item.kind === 'song' ? <SongDetails item={item} allContent={allContent} onOpenRelated={onOpenRelated} language={language} /> : null}
             {item.kind === 'idol' ? <IdolDetails item={item} allContent={allContent} onOpenRelated={onOpenRelated} /> : null}
-            {item.kind === 'food' && !loading && !error ? item.foodInfo || item.recipeId || item.id.startsWith('food-recipe-') ? <LiveFoodDetails key={item.id} item={item} /> : <FoodDetails item={item} /> : null}
+            {item.kind === 'food' && !loading && !error ? item.foodInfo || item.recipeId || item.id.startsWith('food-recipe-') ? <LiveFoodDetails key={item.id} item={item} onOpen={onOpenRelated} /> : <FoodDetails item={item} /> : null}
           </main>
 
           <aside className="rounded-lg border border-ink/10 bg-white p-5">
@@ -178,6 +179,7 @@ function VideoDetails({
         </div>
       ) : null}
       <VideoConnections key={`${item.id}:${language}:osts`} item={item} kind="osts" language={language} allContent={allContent} onOpen={onOpenRelated} />
+      <FoodSceneConnections item={item} language={language} onOpen={onOpenRelated} />
       <VideoConnections key={`${item.id}:${language}:related`} item={item} kind="related" language={language} allContent={allContent} onOpen={onOpenRelated} />
     </div>
   );

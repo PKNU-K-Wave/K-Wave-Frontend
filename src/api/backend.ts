@@ -169,6 +169,7 @@ type VideoSummaryResponse = {
 };
 
 type VideoDetailResponse = VideoSummaryResponse & {
+  foods?: VideoContent['foods'] | null;
   culturalBackground?: string | null;
   seasonCount?: number | null;
   totalEpisodes?: number | null;
@@ -607,6 +608,7 @@ function mapVideoToContent(video: VideoSummaryResponse | VideoDetailResponse): V
     year: toYear(video.releaseDate),
     director: video.director?.trim() || video.originalDirector?.trim() || '',
     originalDirector: video.originalDirector?.trim() || undefined,
+    foods: detail.foods ?? [],
     cast: (detail.actors ?? []).map(mapActorToPerson),
     ostIds: (detail.osts ?? []).map(song => `song-${song.songId}`),
     connectedItems: [

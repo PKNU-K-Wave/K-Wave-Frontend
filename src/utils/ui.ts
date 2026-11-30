@@ -3,6 +3,8 @@ import type { Language } from '../types/content';
 
 export const UIContext = createContext<Language>('en');
 const translations: Record<string, [string, string]> = {
+  'Food in this title': ['作品中的美食', 'この作品に登場する料理'],
+  'Seen in': ['登场作品', 'この料理が登場する作品'],
   'Loading tastes...': ['正在加载偏好选项…', '好みの選択肢を読み込み中…'],
   'Could not load taste options.': ['无法加载偏好选项。', '好みの選択肢を読み込めませんでした。'],
   'Some details could not be loaded.': ['部分详情未能加载。', '一部の詳細を読み込めませんでした。'],
