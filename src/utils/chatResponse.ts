@@ -18,6 +18,7 @@ export function normalizeChatResponse(value: unknown): ChatApiResponse {
       reasons: Array.isArray(item.reasons) ? item.reasons.filter(reason => typeof reason === 'string') : [] });
   }
   return { answer: row.answer, suggestions,
+    conversationToken: typeof row.conversationToken === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(row.conversationToken) ? row.conversationToken : null,
     responseMode: row.responseMode === 'llm' || row.responseMode === 'web' ? row.responseMode : 'catalog',
     citations: Array.isArray(row.citations) ? row.citations.filter((citation): citation is ChatCitation =>
       Boolean(citation) && typeof citation === 'object' && typeof citation.url === 'string'

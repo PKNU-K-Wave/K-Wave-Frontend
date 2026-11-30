@@ -22,7 +22,7 @@ type ChatMessage = {
   text: string;
   suggestions?: RecommendationApiResponse[];
   citations?: ChatCitation[];
-  retry?: { message: string; history: ChatTurnPayload[] };
+  retry?: { message: string; history: ChatTurnPayload[]; conversationToken: string };
 };
 
 type ChatWidgetProps = {
@@ -81,11 +81,13 @@ export function ChatWidget({
   const [isSending, setIsSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeControllerRef = useRef<AbortController | null>(null);
+  const conversationTokenRef = useRef('');
   const contextId = contextItem?.id;
 
   useEffect(() => {
     activeControllerRef.current?.abort();
     activeControllerRef.current = null;
+    conversationTokenRef.current = '';
     setMessages(contextId ? [] : [welcomeMessage(language)]);
     setInput('');
     setIsSending(false);
@@ -108,6 +110,7 @@ export function ChatWidget({
 
     const userMessage: ChatMessage = { id: createId(), role: 'user', text: message };
     const history = retry?.retry?.history ?? toHistory(messages);
+    const conversationToken = retry?.retry?.conversationToken ?? conversationTokenRef.current;
     setMessages((current) => retry ? current.filter(item => item.id !== retry.id) : [...current, userMessage]);
     setInput('');
     setIsSending(true);
@@ -116,14 +119,15 @@ export function ChatWidget({
     activeControllerRef.current = controller;
     const timeoutId = window.setTimeout(() => controller.abort(), 65000);
     try {
-      const response = await sendChatMessage({ message, language, context: contextPayload, history }, controller.signal);
+      const response = await sendChatMessage({ message, language, context: contextPayload, history, conversationToken }, controller.signal);
       if (controller.signal.aborted || activeControllerRef.current !== controller) return;
+      conversationTokenRef.current = response.conversationToken ?? '';
       setMessages((current) => [...current, toAssistantMessage(response)]);
     } catch {
       if (activeControllerRef.current !== controller) {
         return;
       }
-      setMessages((current) => [...current, { id: createId(), role: 'assistant', text: copy.error, retry: { message, history } }]);
+      setMessages((current) => [...current, { id: createId(), role: 'assistant', text: copy.error, retry: { message, history, conversationToken } }]);
     } finally {
       window.clearTimeout(timeoutId);
       if (activeControllerRef.current === controller) {
@@ -134,6 +138,7 @@ export function ChatWidget({
   };
 
   const resetConversation = () => {
+    conversationTokenRef.current = '';
     activeControllerRef.current?.abort();
     activeControllerRef.current = null;
     setMessages(contextItem ? [] : [welcomeMessage(language)]);

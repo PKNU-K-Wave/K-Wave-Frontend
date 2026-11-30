@@ -6,6 +6,12 @@ const { normalizeChatResponse } = await loadTypescript('../src/utils/chatRespons
 const { citedAnswerSegments } = await loadTypescript('../src/utils/chatCitations.ts');
 const { detailImageUrl } = await loadTypescript('../src/utils/imageUrl.ts');
 
+test('opaque conversation tokens are optional and malformed tokens are discarded', () => {
+  const token='12345678-1234-4234-8234-123456789abc';
+  assert.equal(normalizeChatResponse({answer:'Answer',conversationToken:token}).conversationToken,token);
+  for(const value of [null,123,'unsafe token','a'.repeat(100)])assert.equal(normalizeChatResponse({answer:'Answer',conversationToken:value}).conversationToken,null);
+});
+
 test('empty chat answers are failures rather than invented catalog answers', () => {
   for (const value of [null, {}, { answer: null }, { answer: '' }, { answer: '  ' }]) {
     assert.throws(() => normalizeChatResponse(value));
