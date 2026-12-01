@@ -7,10 +7,17 @@ const item=(id,badge='RISING',status='ACTIVE')=>({trendItemId:id,name:`Item ${id
 
 test('trend groups preserve server order and distinguish status from badge',()=>{
  const groups=utils.groupTrends({items:[item(8),item(2,'STEADY'),item(4,'FADING'),item(7,null),item(9,'UNKNOWN'),item(6,'RISING','INVALID')],pastItems:[item(3,'FADING','PAST'),item(5,'RISING','PAST')]});
- assert.deepEqual(groups.hot.map(item=>item.trendItemId),[8,2]);
- assert.deepEqual(groups.cooling.map(item=>item.trendItemId),[4]);
+ assert.deepEqual(groups.hot.map(item=>item.trendItemId),[8,2,4]);
+ assert.deepEqual(groups.cooling.map(item=>item.trendItemId),[]);
  assert.deepEqual(groups.past.map(item=>item.trendItemId),[3,5]);
  assert.equal(groups.hot[0].description,'A trend');
+});
+
+test('active fading trends remain discoverable in Hot now without moving past trends',()=>{
+ const groups=utils.groupTrends({items:[item(7,'FADING'),item(8),item(9,'FADING'),item(10,'STEADY')],pastItems:[item(11,'FADING','PAST')]});
+ assert.deepEqual(groups.hot.map(row=>[row.trendItemId,row.badge]),[[7,'FADING'],[8,'RISING'],[9,'FADING'],[10,'STEADY']]);
+ assert.deepEqual(groups.past.map(row=>row.trendItemId),[11]);
+ assert.deepEqual(groups.cooling,[]);
 });
 test('trend groups reject unsupported envelopes and deduplicate without inventing categories',()=>{
  assert.throws(()=>utils.groupTrends({songs:[],netflix:[]}),/not supported/);
