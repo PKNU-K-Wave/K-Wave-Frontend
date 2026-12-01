@@ -2,6 +2,7 @@ import type { RecommendationPreference } from '../utils/recommendations';
 import { displayData } from '../utils/displayText';
 import { normalizeChatResponse } from '../utils/chatResponse';
 import { detailImageUrl } from '../utils/imageUrl';
+import { withRequestDeadline } from './requestDeadline';
 import { groupTrends, safeTrendUrl } from '../utils/trends';
 import type { TrendGroups } from '../types/trends';
 import type { FoodContent, FoodInfo, RecipeDetail, RecipeSummary, IdolContent, KWaveContent, Language, Person, SongContent, VideoContent } from '../types/content';
@@ -250,20 +251,22 @@ export class ApiError extends Error {
 async function request<T>(path: string, signal?: AbortSignal, accessToken?: string, options?: RequestInit): Promise<T> {
   const headers = new Headers(options?.headers);
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
-  const response = await fetch(`${apiBaseUrl}${path}`, { ...options, signal, headers });
+  return withRequestDeadline(async requestSignal => {
+    const response = await fetch(`${apiBaseUrl}${path}`, { ...options, signal: requestSignal, headers });
 
-  if (!response.ok) {
-    throw new ApiError(response.status, `API request failed: ${response.status} ${response.statusText}`);
-  }
+    if (!response.ok) {
+      throw new ApiError(response.status, `API request failed: ${response.status} ${response.statusText}`);
+    }
 
-  const body = (await response.json()) as T | ApiResponse<T>;
+    const body = (await response.json()) as T | ApiResponse<T>;
 
-  if (isApiResponse<T>(body)) {
-    if (!body.success) throw new Error(body.message || 'API request failed');
-    return displayData(body.data);
-  }
+    if (isApiResponse<T>(body)) {
+      if (!body.success) throw new Error(body.message || 'API request failed');
+      return displayData(body.data);
+    }
 
-  return displayData(body);
+    return displayData(body);
+  }, signal);
 }
 
 async function postRequest<T>(path: string, payload: unknown, signal?: AbortSignal): Promise<T> {
@@ -374,8 +377,8 @@ export function changeFavorite(contentId: number, add: boolean, token: string, s
   } : { method: 'DELETE' });
 }
 
-export type PersonalType = 'movie' | 'drama' | 'song' | 'artist';
-export type PersonalPick = { contentId: number; type: PersonalType; domainId?: number; title: string; artistName: string | null; imageUrl: string | null; genres: string[]; reason: 'TASTE' | 'EXPLORE' | 'POPULAR'; reasonGenre: string | null };
+export type PersonalType = 'movie' | 'drama' | 'song' | 'artist' | 'food';
+export type PersonalPick = { contentId: number; type: PersonalType; domainId?: number; title: string; artistName: string | null; imageUrl: string | null; genres: string[]; reason: 'TASTE' | 'EXPLORE' | 'POPULAR' | 'FROM_VIDEO' | 'FROM_FOOD'; reasonGenre: string | null; reasonContentId?: number | null; reasonTitle?: string | null; reasonScene?: string | null };
 export async function fetchPersonalRecommendations(type: PersonalType, language: Language, token: string, signal: AbortSignal) {
   const data = await request<ApiPage<PersonalPick>>(`/api/v1/recommendations/me?${new URLSearchParams({ type, lang: language, page: '0', size: '10' })}`, signal, token);
   validateFoodResult(data, 0);
@@ -384,7 +387,7 @@ export async function fetchPersonalRecommendations(type: PersonalType, language:
 export function personalPickToContent(row: PersonalPick): KWaveContent {
   const kind = row.type === 'artist' ? 'idol' : row.type;
   const music = kind === 'song' || kind === 'idol';
-  const prefix = kind === 'idol' ? 'artist' : music ? kind : 'video';
+  const prefix = kind === 'idol' ? 'artist' : kind === 'food' ? 'food' : music ? kind : 'video';
   return { ...recommendationToContent({
     id: music && !row.domainId ? `${prefix}-content-${row.contentId}` : `${prefix}-${music ? row.domainId : row.contentId}`,
     contentId: row.contentId, domainId: row.domainId ?? row.contentId, contentType: kind, title: row.title,
@@ -453,15 +456,15 @@ export async function fetchSearchDetail(result: SearchResult, language: Language
     const artist = await request<ArtistResponse>(`/api/v1/artists/${result.domainId}?lang=${language}`, signal);
     if (cardOnly) return mapArtistToIdol(artist, [], []);
     const [members, songs] = await Promise.all([
-      artist.isGroup ? request<MemberResponse[]>(`/api/v1/artists/${result.domainId}/members`, signal) : Promise.resolve([]),
-      request<SongResponse[]>(`/api/v1/artists/${result.domainId}/songs`, signal),
+      artist.isGroup ? request<MemberResponse[]>(`/api/v1/artists/${result.domainId}/members?lang=${language}`, signal) : Promise.resolve([]),
+      request<SongResponse[]>(`/api/v1/artists/${result.domainId}/songs?lang=${language}`, signal),
     ]);
     return mapArtistToIdol(artist, members, songs);
   }
   const song = await request<SongResponse>(`/api/v1/songs/${result.domainId}?lang=${language}`, signal);
   if (cardOnly) return mapSongToContent(song);
   const artist = song.artistId
-    ? await request<ArtistResponse>(`/api/v1/artists/${song.artistId}`, signal)
+    ? await request<ArtistResponse>(`/api/v1/artists/${song.artistId}?lang=${language}`, signal)
     : { artistId: 0, name: song.artistName || '', isGroup: false };
   return mapSongToContent(song, artist);
 }
@@ -477,12 +480,14 @@ export async function fetchVideoDetailContent(
 
 export async function fetchKPopContent(
   signal?: AbortSignal,
+  language: Language = 'en',
 ): Promise<{ idols: IdolContent[]; songs: SongContent[] }> {
-  const artistDiscovery = await musicDiscoveryAvailable('artists', signal);
-  const songDiscovery = await musicDiscoveryAvailable('songs', signal);
+  const [artistDiscovery, songDiscovery] = await Promise.all([
+    musicDiscoveryAvailable('artists', signal), musicDiscoveryAvailable('songs', signal),
+  ]);
   const [artists, songs] = await Promise.all([
-    fetchKPopPage('artists', 0, signal, artistDiscovery ? { sort: 'popularity' } : undefined),
-    fetchKPopPage('songs', 0, signal, songDiscovery ? { sort: 'popularity' } : undefined),
+    fetchKPopPage('artists', 0, signal, { sort: artistDiscovery ? 'popularity' : 'recent', language }),
+    fetchKPopPage('songs', 0, signal, { sort: songDiscovery ? 'popularity' : 'recent', language }),
   ]);
   return {
     idols: artists.content as IdolContent[],

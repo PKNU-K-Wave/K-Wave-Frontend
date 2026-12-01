@@ -103,7 +103,7 @@ test('new K-POP page contract preserves metadata and music preview fields', asyn
 test('artist detail retains profiles and songs outside the home preview', async () => {
   const original = globalThis.fetch;
   try {
-    globalThis.fetch = async url => ({ ok: true, json: async () => ({ success: true, data: url.endsWith('/songs') ? [{ songId: 909, contentId: 1909, title: 'Hidden song', artistId: 77 }] : url.endsWith('/members') ? [] : { artistId: 77, contentId: 177, name: 'New group', isGroup: true, debutYear: 2020, agency: 'Label', generation: '4', description: 'Real biography', fandomCulture: 'Fan traditions', instagramUrl: 'https://instagram.com/example' } }) });
+    globalThis.fetch = async url => ({ ok: true, json: async () => ({ success: true, data: new URL(url).pathname.endsWith('/songs') ? [{ songId: 909, contentId: 1909, title: 'Hidden song', artistId: 77 }] : new URL(url).pathname.endsWith('/members') ? [] : { artistId: 77, contentId: 177, name: 'New group', isGroup: true, debutYear: 2020, agency: 'Label', generation: '4', description: 'Real biography', fandomCulture: 'Fan traditions', instagramUrl: 'https://instagram.com/example' } }) });
     const result = await api.fetchSearchDetail({ resultType: 'ARTIST', domainId: 77 }, 'en', new AbortController().signal);
     assert.equal(result.description, 'Real biography');
     assert.equal(result.agency, 'Label');

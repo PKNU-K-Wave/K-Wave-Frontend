@@ -26,11 +26,10 @@ export function HomePage({ content, onOpen, onSelectCategory, onTimeMachine }: H
   const previewSongs = songs.slice(0, 4);
   const previewIdols = idols.slice(0, 4);
   const previewFoods = foods.slice(0, 4);
-  if (content.isLoading) return <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6"><ContentSkeleton /></main>;
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
-      <FeaturedCarousel items={featuredItems} onOpen={onOpen} />
+      {featuredItems.length === 0 && content.isLoading ? <div role="status" aria-label={t('Loading...')} className="h-[23rem] rounded-lg bg-ink/10 motion-safe:animate-pulse sm:h-[27rem] lg:h-[28rem]" /> : <FeaturedCarousel items={featuredItems} onOpen={onOpen} />}
       <KTrend />
       <TimeMachineEntry onOpen={onTimeMachine} />
 
@@ -40,8 +39,8 @@ export function HomePage({ content, onOpen, onSelectCategory, onTimeMachine }: H
           title={t("K-Video")}
           description={t("Discover Korean movies, dramas and their music.")}
         />
-        {content.videoError && <LoadError message="Could not load videos." onRetry={content.retry} />}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {content.videoError && <LoadError message="Could not load videos." onRetry={() => content.retry('video')} />}
+        {content.videoLoading ? <ContentSkeleton /> : <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {previewVideos.map((item) => (
             <ContentCard key={item.id} item={item} onOpen={onOpen} />
           ))}
@@ -52,7 +51,7 @@ export function HomePage({ content, onOpen, onSelectCategory, onTimeMachine }: H
             icon={<Clapperboard className="h-9 w-9 text-citron" />}
             onClick={() => onSelectCategory('video')}
           />
-        </div>
+        </div>}
       </section>
 
       <section className="mt-8 sm:mt-12">
@@ -61,13 +60,14 @@ export function HomePage({ content, onOpen, onSelectCategory, onTimeMachine }: H
           title={t("K-POP")}
           description={t("Tracks, artists and the stories behind the music.")}
         />
-        {content.kpopError && <LoadError message="Could not load songs." onRetry={content.retry} />}
+        {content.kpopError && <LoadError message="Could not load songs." onRetry={() => content.retry('kpop')} />}
         <div className="space-y-8">
           <PreviewPanel
             label={t("Tracks")}
             title={t("Songs")}
             icon={<Music2 className="h-5 w-5" />}
             items={previewSongs}
+            loading={content.kpopLoading}
             onOpen={onOpen}
           />
           <PreviewPanel
@@ -75,6 +75,7 @@ export function HomePage({ content, onOpen, onSelectCategory, onTimeMachine }: H
             title={t("Artists")}
             icon={<Users className="h-5 w-5" />}
             items={previewIdols}
+            loading={content.kpopLoading}
             onOpen={onOpen}
           />
         </div>
@@ -96,12 +97,12 @@ export function HomePage({ content, onOpen, onSelectCategory, onTimeMachine }: H
           title={t("K-Food")}
           description={t('Korean food and recipes')}
         />
-        {content.foodError && <p role="status" className="mb-4 text-sm text-ink/60">{t('Could not load food content.')} <button className="min-h-11 font-bold text-sea" onClick={content.retry}>{t('Try again')}</button></p>}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {content.foodError && <p role="status" className="mb-4 text-sm text-ink/60">{t('Could not load food content.')} <button className="min-h-11 font-bold text-sea" onClick={() => content.retry('food')}>{t('Try again')}</button></p>}
+        {content.foodLoading ? <ContentSkeleton /> : <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {previewFoods.map((item) => (
             <ContentCard key={item.id} item={item} onOpen={onOpen} />
           ))}
-        </div>
+        </div>}
         <div className="mt-6"><ExploreCard
           wide
           title={t("Open K-Food")}
@@ -275,12 +276,14 @@ function PreviewPanel({
   icon,
   items,
   onOpen,
+  loading,
 }: {
   label: string;
   title: string;
   icon: React.ReactNode;
   items: KWaveContent[];
   onOpen: (item: KWaveContent) => void;
+  loading: boolean;
 }) {
   const t = useUI();
   return (
@@ -292,11 +295,11 @@ function PreviewPanel({
         </div>
         <span className="grid h-10 w-10 place-items-center rounded-full bg-ink text-white">{icon}</span>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      {loading ? <ContentSkeleton /> : <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {items.map((item) => (
           <ContentCard key={item.id} item={item} onOpen={onOpen} />
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

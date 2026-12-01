@@ -1,66 +1,37 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchFoodPage, fetchKPopContent, fetchVideoContent, resolveVideoRelations } from '../api/backend';
-import type { FoodContent, IdolContent, KWaveContent, Language, SongContent, VideoContent } from '../types/content';
+import type { KWaveContent, Language, VideoContent } from '../types/content';
 
-type ContentState = {
-  allContent: KWaveContent[];
-  videos: VideoContent[];
-  songs: SongContent[];
-  idols: IdolContent[];
-  foods: FoodContent[];
-  foodError: boolean;
-  videoError: boolean;
-  kpopError: boolean;
-  isLoading: boolean;
-  retry: () => void;
-};
+const loadMusic = (language: Language, signal: AbortSignal) => fetchKPopContent(signal, language);
+const loadFoods = async (language: Language, signal: AbortSignal) => (await fetchFoodPage(language, { category: '', vegetarian: false, exclude: [] }, 0, signal)).content;
 
-export function useKWaveContent(language: Language): ContentState {
-  const [videos, setVideos] = useState<VideoContent[]>([]);
-  const [songs, setSongs] = useState<SongContent[]>([]);
-  const [idols, setIdols] = useState<IdolContent[]>([]);
-  const [videoError, setVideoError] = useState(false);
-  const [kpopError, setKpopError] = useState(false);
-  const [foods, setFoods] = useState<FoodContent[]>([]);
-  const [foodError, setFoodError] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+function useHomeFeed<T>(language: Language, load: (language: Language, signal: AbortSignal) => Promise<T>) {
   const [attempt, setAttempt] = useState(0);
-
+  const [state, setState] = useState({ language, data: null as T | null, loading: true, error: false });
   useEffect(() => {
     const controller = new AbortController();
-    setIsLoading(true);
-
-    Promise.allSettled([
-      fetchVideoContent(language, controller.signal),
-      fetchKPopContent(controller.signal),
-      fetchFoodPage(language, { category: '', vegetarian: false, exclude: [] }, 0, controller.signal),
-    ]).then(([videoResult, kpopResult, foodResult]) => {
-      if (controller.signal.aborted) {
-        return;
-      }
-
-      const videoContent = videoResult.status === 'fulfilled' ? videoResult.value : null;
-      const kpopContent = kpopResult.status === 'fulfilled' ? kpopResult.value : null;
-
-      setVideos(videoContent ?? []);
-      setSongs(kpopContent?.songs ?? []);
-      setIdols(kpopContent?.idols ?? []);
-      setVideoError(videoResult.status === 'rejected');
-      setKpopError(kpopResult.status === 'rejected');
-      setFoods(foodResult.status === 'fulfilled' ? foodResult.value.content : []);
-      setFoodError(foodResult.status === 'rejected');
-      setIsLoading(false);
+    setState({ language, data: null, loading: true, error: false });
+    void load(language, controller.signal).then(data => {
+      if (!controller.signal.aborted) setState({ language, data, loading: false, error: false });
+    }).catch(() => {
+      if (!controller.signal.aborted) setState({ language, data: null, loading: false, error: true });
     });
-
     return () => controller.abort();
-  }, [language, attempt]);
+  }, [language, load, attempt]);
+  const retry = useCallback(() => setAttempt(value => value + 1), []);
+  return { ...(state.language === language ? state : { data: null, loading: true, error: false }), retry };
+}
 
+export function useKWaveContent(language: Language) {
+  const video = useHomeFeed(language, fetchVideoContent);
+  const music = useHomeFeed(language, loadMusic);
+  const food = useHomeFeed(language, loadFoods);
   const currentAllContent = useMemo(() => {
-    const mergedContent: KWaveContent[] = [...videos, ...songs, ...idols, ...foods];
+    const mergedContent: KWaveContent[] = [...(video.data ?? []), ...(music.data?.songs ?? []), ...(music.data?.idols ?? []), ...(food.data ?? [])];
     return mergedContent.map((item) =>
       item.kind === 'movie' || item.kind === 'drama' ? resolveVideoRelations(item, mergedContent) : item,
     );
-  }, [videos, songs, idols, foods]);
+  }, [video.data, music.data, food.data]);
 
   const resolvedVideos = useMemo(
     () => currentAllContent.filter((item): item is VideoContent => item.kind === 'movie' || item.kind === 'drama'),
@@ -70,13 +41,14 @@ export function useKWaveContent(language: Language): ContentState {
   return {
     allContent: currentAllContent,
     videos: resolvedVideos,
-    songs,
-    idols,
-    foods,
-    foodError,
-    videoError,
-    kpopError,
-    isLoading,
-    retry: () => setAttempt(value => value + 1),
+    songs: music.data?.songs ?? [], idols: music.data?.idols ?? [], foods: food.data ?? [],
+    videoError: video.error, kpopError: music.error, foodError: food.error,
+    videoLoading: video.loading, kpopLoading: music.loading, foodLoading: food.loading,
+    isLoading: video.loading || music.loading || food.loading,
+    retry: (group?: 'video' | 'kpop' | 'food') => {
+      if (!group || group === 'video') video.retry();
+      if (!group || group === 'kpop') music.retry();
+      if (!group || group === 'food') food.retry();
+    },
   };
 }

@@ -9,6 +9,7 @@ import { KWaveMark } from './KWaveMark';
 import { detailScrollTop, useDetailScroll } from '../hooks/useDetailScroll';
 import { SongPreview } from './SongPreview';
 import { SaveButton } from './SaveButton';
+import { FavoriteError } from './FavoriteError';
 import { VideoConnections } from './VideoConnections';
 import { FoodSceneConnections } from './FoodSceneConnections';
 import { detailImageUrl } from '../utils/imageUrl';
@@ -51,6 +52,8 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, a
     if (root) root.inert = true;
     const focusable = () => Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input,select,textarea,[tabindex="0"]') ?? []).filter(element => element.getClientRects().length > 0);
     const timer = window.setTimeout(() => {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && dialog.current?.contains(active) && active.closest('[role="alert"]')) return;
       const target = detailScrollTop(window.history.state) > 0 ? dialog.current : focusable()[0] ?? dialog.current;
       target?.focus({ preventScroll: true });
     }, 0);
@@ -93,6 +96,7 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, a
           <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-coral hover:text-white" onClick={onClose} aria-label={t('Close all details')} title={t('Close all details')}><X className="h-5 w-5" aria-hidden="true" /></button>
           </div>
         </div>
+        <FavoriteError />
         {actorId !== null ? <ActorPanel actorId={actorId} language={language} onOpen={openActorTitle} /> : <>
         <div className="relative grid min-h-[20rem] md:grid-cols-[0.9fr_1.1fr]">
           <div className={`flex justify-center bg-ink/5 p-4 ${item.kind === 'food' ? 'self-start items-start' : 'items-center'}`}>

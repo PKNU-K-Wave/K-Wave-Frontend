@@ -5,11 +5,10 @@ import { readSaved, writeSaved, favoriteId } from '../utils/savedContent';
 import type { KWaveContent } from '../types/content';
 import { SavedContentContext as Context } from './savedContentContext';
 import { readState, writeState } from '../utils/browserState';
-import { useUI } from '../utils/ui';
+import { FavoriteError } from '../components/FavoriteError';
 import type { Route } from '../utils/navigation';
 
-export function SavedContentProvider({ userId, onLogin, children, returnRoute }: { userId?: number; onLogin: () => void; children: ReactNode; returnRoute: Route }) {
-  const t = useUI();
+export function SavedContentProvider({ userId, onLogin, children, returnRoute, detailOpen = false }: { userId?: number; onLogin: () => void; children: ReactNode; returnRoute: Route; detailOpen?: boolean }) {
   const [items, setItems] = useState<KWaveContent[]>([]);
   const [ready, setReady] = useState(!userId);
   const [loading, setLoading] = useState(Boolean(userId));
@@ -18,13 +17,14 @@ export function SavedContentProvider({ userId, onLogin, children, returnRoute }:
   const [retry, setRetry] = useState(0);
   const session = useRef<AbortController | null>(null);
   const writing = useRef(false);
+  const failedChange = useRef<{ item: KWaveContent; add: boolean } | null>(null);
 
   useEffect(() => {
     if (!userId) return;
     const controller = new AbortController();
     session.current = controller;
     const { signal } = controller;
-    setReady(false); setLoading(true); setError(null); setBusy(false); writing.current = false;
+    setReady(false); setLoading(true); setError(null); setBusy(false); writing.current = false; failedChange.current = null;
     const load = async () => {
       const list = await withAccessToken(token => fetchFavorites(token, signal));
       const ids = new Set(list.map(favoriteId));
@@ -66,28 +66,39 @@ export function SavedContentProvider({ userId, onLogin, children, returnRoute }:
     return () => controller.abort();
   }, [userId, retry]);
 
-  const toggle = async (item: KWaveContent) => {
+  const applyChange = async (item: KWaveContent, add: boolean, reconcile = false) => {
     const id = favoriteId(item);
     if (!id) return;
-    if (!userId) { writeState('save-intent', { item, route: returnRoute, createdAt: Date.now() }); onLogin(); return; }
     const signal = session.current?.signal;
     if (!ready || writing.current || !signal || signal.aborted) return;
-    const add = !items.some(saved => favoriteId(saved) === id);
     writing.current = true; setBusy(true); setError(null);
     try {
-      await withAccessToken(token => changeFavorite(id, add, token, signal));
-      if (!signal.aborted) setItems(current => add ? [item, ...current] : current.filter(saved => favoriteId(saved) !== id));
+      // A timed-out write may already have reached the server. Reconcile before retrying it.
+      const list = reconcile ? await withAccessToken(token => fetchFavorites(token, signal)) : items;
+      const present = list.some(saved => favoriteId(saved) === id);
+      if (present !== add) await withAccessToken(token => changeFavorite(id, add, token, signal));
+      if (!signal.aborted) {
+        setItems(add ? present ? list : [item, ...list] : list.filter(saved => favoriteId(saved) !== id));
+        failedChange.current = null;
+      }
     } catch {
-      if (!signal.aborted) setError('Could not update favorites.');
+      if (!signal.aborted) { failedChange.current = { item, add }; setError('Could not update favorites.'); }
     } finally {
       if (!signal.aborted) { writing.current = false; setBusy(false); }
     }
   };
-  return <Context.Provider value={{ items, error, toggle, loading, busy: busy || !ready, signedIn: Boolean(userId) }}>
+  const toggle = (item: KWaveContent) => {
+    if (!favoriteId(item)) return;
+    if (!userId) { writeState('save-intent', { item, route: returnRoute, createdAt: Date.now() }); onLogin(); return; }
+    void applyChange(item, !items.some(saved => favoriteId(saved) === favoriteId(item)));
+  };
+  const retryError = () => {
+    const change = failedChange.current;
+    if (change) void applyChange(change.item, change.add, true);
+    else setRetry(value => value + 1);
+  };
+  return <Context.Provider value={{ items, error, toggle, loading, busy: busy || !ready, retrying: loading || busy, signedIn: Boolean(userId), retry: retryError, dismiss: () => setError(null) }}>
     {children}
-    {error && <div role="alert" className="fixed inset-x-4 bottom-24 z-[70] mx-auto max-w-lg rounded-lg border border-red-200 bg-white p-4 text-sm text-red-700">{t(error)}
-      <button className="ml-3 underline" disabled={loading || busy} onClick={() => setRetry(value => value + 1)}>{t('Retry')}</button>
-      <button className="ml-3 underline" onClick={() => setError(null)}>{t('Dismiss')}</button>
-    </div>}
+    {!detailOpen && <FavoriteError />}
   </Context.Provider>;
 }
