@@ -20,7 +20,8 @@ type RecommendationsPageProps = {
 const groups = [{ id: 'video', name: 'K-Video' }, { id: 'kpop', name: 'K-POP' }, { id: 'food', name: 'K-Food' }] as const;
 export function RecommendationsPage({ onOpenRecommendation, userId, language, onLogout }: RecommendationsPageProps) {
   const t = useUI();
-  const { items, loading: loadingSaved } = useSavedContent();
+  const { items, loading: loadingSaved, error: savedError, retry: retrySaved } = useSavedContent();
+  const savedLoadFailed = savedError === 'Could not load favorites.';
   const [tab, setTab] = useState<Collection>('video');
   const [videoType, setVideoType] = useState<PersonalType>('movie');
   const [musicType, setMusicType] = useState<PersonalType>('song');
@@ -54,7 +55,7 @@ export function RecommendationsPage({ onOpenRecommendation, userId, language, on
     <header className="border-b border-ink/10 pb-5">
       <p className="text-xs font-black uppercase text-coral">{t("For You")}</p>
       <h1 className="mt-1 text-2xl font-black sm:text-3xl">{t("Your K-Wave collection")}</h1>
-      <p className="mt-2 text-sm text-ink/60">{loadingSaved ? t('Loading favorites...') : `${items.length} ${t('saved to your account')}`}</p>
+      <p className="mt-2 text-sm text-ink/60">{loadingSaved ? t('Loading favorites...') : savedLoadFailed ? t('Could not load favorites.') : `${items.length} ${t('saved to your account')}`}</p>
     </header>
     <div role="tablist" aria-label={t("Your collections")} className="mt-5 flex border-b border-ink/10" onKeyDown={event => {
       const index = groups.findIndex(group => group.id === tab);
@@ -62,12 +63,14 @@ export function RecommendationsPage({ onOpenRecommendation, userId, language, on
       if (next < 0) return;
       event.preventDefault(); setTab(groups[next].id); setSavedLimit(8); document.getElementById(`collection-${groups[next].id}`)?.focus();
     }}>
-      {groups.map(group => <button key={group.id} id={`collection-${group.id}`} role="tab" tabIndex={tab === group.id ? 0 : -1} aria-selected={tab === group.id} aria-controls="collection-panel" onClick={() => { setTab(group.id); setSavedLimit(8); }} className={`min-h-12 flex-1 border-b-2 px-2 text-sm font-bold sm:flex-none sm:px-6 ${tab === group.id ? 'border-sea text-sea' : 'border-transparent text-ink/55'}`}>{group.name}<span className="ml-2 text-xs text-ink/45">{items.filter(item => collectionOf(item) === group.id).length}</span></button>)}
+      {groups.map(group => <button key={group.id} id={`collection-${group.id}`} role="tab" tabIndex={tab === group.id ? 0 : -1} aria-selected={tab === group.id} aria-controls="collection-panel" onClick={() => { setTab(group.id); setSavedLimit(8); }} className={`min-h-12 flex-1 border-b-2 px-2 text-sm font-bold sm:flex-none sm:px-6 ${tab === group.id ? 'border-sea text-sea' : 'border-transparent text-ink/55'}`}>{group.name}<span className="ml-2 text-xs text-ink/45">{loadingSaved || savedLoadFailed ? '—' : items.filter(item => collectionOf(item) === group.id).length}</span></button>)}
     </div>
     <div id="collection-panel" role="tabpanel" aria-labelledby={`collection-${tab}`}>
       <section aria-label={t("Saved titles")} className="py-6 sm:py-8">
         <h2 className="mb-4 flex items-center gap-2 text-lg font-black"><Heart className="h-5 w-5 text-coral" />{t("Saved")} {name}</h2>
+        {loadingSaved ? <p role="status" className="text-sm text-ink/60">{t('Loading favorites...')}</p> : savedLoadFailed ? <p role="status" className="text-sm text-ink/60">{t('Could not load favorites.')} <button className="min-h-11 font-bold text-sea" onClick={retrySaved}>{t('Retry')}</button></p> : <>
         {saved.length ? <>{savedCards.loading ? <p role="status" className="text-sm text-ink/60">{t('Loading favorites...')}</p> : <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">{savedCards.items.map(item => <ContentCard key={item.id} item={item} variant="saved" language={language} onOpen={onOpenRecommendation} />)}</div>}{savedCards.failed && <p role="status" className="mt-3 text-sm text-ink/60">{t('Some details could not be loaded.')} <button className="min-h-11 font-bold text-sea" onClick={savedCards.retry}>{t('Retry')}</button></p>}{saved.length > savedLimit && <button className="mt-4 min-h-11 font-bold text-sea" onClick={() => setSavedLimit(savedLimit + 8)}>{t("Show more (")}{saved.length - savedLimit})</button>}{savedLimit > 8 && <button className="ml-4 mt-4 min-h-11 font-bold text-ink/55" onClick={() => setSavedLimit(8)}>{t("Show less")}</button>}</> : <div className="border-y border-dashed border-ink/15 py-8 text-center"><Heart className="mx-auto mb-3 h-6 w-6 text-ink/30" /><p className="font-semibold">{t("No saved")} {name} {t("yet")}</p><p className="mt-1 text-sm text-ink/55">{t("Your favorites will appear here.")}</p></div>}
+        </>}
       </section>
       <section aria-label={t('More like your favorites')} className="border-t border-ink/10 py-6 sm:py-8">
         <h2 className="mb-4 flex items-center gap-2 text-lg font-black"><Sparkles className="h-5 w-5 text-sea" />{t('More like your favorites')}</h2>

@@ -97,7 +97,7 @@ export function SavedContentProvider({ userId, onLogin, children, returnRoute, d
     if (change) void applyChange(change.item, change.add, true);
     else setRetry(value => value + 1);
   };
-  return <Context.Provider value={{ items, error, toggle, loading, busy: busy || !ready, retrying: loading || busy, signedIn: Boolean(userId), retry: retryError, dismiss: () => setError(null) }}>
+  return <Context.Provider value={{ items, error, toggle, loading, busy: busy || !ready, retrying: loading || busy, signedIn: Boolean(userId), retry: retryError, dismiss: () => { if (error !== 'Could not load favorites.') setError(null); } }}>
     {children}
     {!detailOpen && <FavoriteError />}
   </Context.Provider>;
