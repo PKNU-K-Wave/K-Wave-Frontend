@@ -3,8 +3,7 @@ import type { TrendGroups, TrendItem, TrendTab } from '../types/trends';
 
 export function trendTab(item: Pick<TrendItem, 'status' | 'badge'>): TrendTab | null {
   if (item.status === 'PAST') return 'past';
-  if (item.badge === 'FADING') return 'cooling';
-  return item.badge === 'RISING' || item.badge === 'STEADY' ? 'hot' : null;
+  return item.badge === 'RISING' || item.badge === 'STEADY' || item.badge === 'FADING' ? 'hot' : null;
 }
 
 function readItem(value: unknown): TrendItem | null {
