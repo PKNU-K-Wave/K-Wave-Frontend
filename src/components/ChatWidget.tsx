@@ -2,6 +2,7 @@ import { useUI } from "../utils/ui";
 import { ContentImage } from "./ContentImage";
 import { ArrowUpRight, Bot, MessageSquarePlus, Send, Sparkles, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { FormEvent } from 'react';
 import {
   sendChatMessage,
@@ -80,9 +81,26 @@ export function ChatWidget({
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const closeRef = useRef(onOpenChange);
+  closeRef.current = onOpenChange;
   const activeControllerRef = useRef<AbortController | null>(null);
   const conversationTokenRef = useRef('');
   const contextId = contextItem?.id;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    panelRef.current?.focus({ preventScroll: true });
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); closeRef.current(false); return; }
+    };
+    document.addEventListener('keydown', keydown);
+    return () => {
+      document.removeEventListener('keydown', keydown);
+      window.requestAnimationFrame(() => { if (previous?.isConnected) previous.focus({ preventScroll: true }); });
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     activeControllerRef.current?.abort();
@@ -155,10 +173,13 @@ export function ChatWidget({
     onOpenContent(item);
   };
 
-  return (
+  return createPortal(
     <>
       {isOpen ? (
         <section
+          ref={panelRef}
+          role="dialog"
+          tabIndex={-1}
           className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-3 right-3 z-[60] flex h-[min(68dvh,40rem)] min-h-[22rem] flex-col overflow-hidden rounded-lg border border-ink/10 bg-paper shadow-soft md:bottom-6 md:left-auto md:right-6 md:h-[38rem] md:w-[24rem]"
           aria-label={t("Ask K-Wave chat")}
         >
@@ -255,7 +276,7 @@ export function ChatWidget({
           </form>
         </section>
       ) : null}
-    </>
+    </>, document.body
   );
 }
 

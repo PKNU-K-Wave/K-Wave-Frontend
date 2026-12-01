@@ -24,6 +24,7 @@ type DetailModalProps = {
   onClose: () => void;
   onBack: () => void;
   canBack?: boolean;
+  suspended?: boolean;
   actorId: number | null;
   onActor: (id: number) => void;
   onOpenRelated: (item: KWaveContent) => void;
@@ -34,10 +35,12 @@ type DetailModalProps = {
   onRetry?: () => void;
 };
 
-export function DetailModal({ item, allContent, onClose: closeDetails, onBack, canBack = false, actorId, onActor: navigateActor, onOpenRelated: navigateRelated, onAsk, language, loading, error, onRetry }: DetailModalProps) {
+export function DetailModal({ item, allContent, onClose: closeDetails, onBack, canBack = false, suspended = false, actorId, onActor: navigateActor, onOpenRelated: navigateRelated, onAsk, language, loading, error, onRetry }: DetailModalProps) {
   const t = useUI();
   const [shareStatus, setShareStatus] = useState('');
   const dialog = useRef<HTMLDivElement>(null);
+  const suspendedRef = useRef(suspended);
+  suspendedRef.current = suspended;
   const saveScroll = useDetailScroll(dialog, item?.id, actorId);
   const onClose = useCallback(() => { saveScroll(); closeDetails(); }, [saveScroll, closeDetails]);
   const onActor = (id: number) => { saveScroll(); navigateActor(id); };
@@ -48,17 +51,16 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, c
   useEffect(() => {
     if (!hasItem) return;
     const previous = document.activeElement as HTMLElement | null;
-    const root = document.getElementById('root');
-    const wasInert = root?.inert ?? false;
-    if (root) root.inert = true;
     const focusable = () => Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input,select,textarea,[tabindex="0"]') ?? []).filter(element => element.getClientRects().length > 0);
     const timer = window.setTimeout(() => {
+      if (suspendedRef.current) return;
       const active = document.activeElement;
       if (active instanceof HTMLElement && dialog.current?.contains(active) && active.closest('[role="alert"]')) return;
       const target = detailScrollTop(window.history.state) > 0 ? dialog.current : focusable()[0] ?? dialog.current;
       target?.focus({ preventScroll: true });
     }, 0);
     const keydown = (event: KeyboardEvent) => {
+      if (suspendedRef.current) return;
       if (event.key === 'Escape') { event.preventDefault(); closeRef.current(); }
       if (event.key !== 'Tab') return;
       const nodes = focusable(); const first = nodes[0]; const last = nodes[nodes.length - 1];
@@ -67,7 +69,7 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, c
       else if (!event.shiftKey && (document.activeElement === last || !dialog.current?.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
     };
     document.addEventListener('keydown', keydown);
-    return () => { window.clearTimeout(timer); document.removeEventListener('keydown', keydown); if (root) root.inert = wasInert; if (previous?.isConnected) previous.focus({ preventScroll: true }); };
+    return () => { window.clearTimeout(timer); document.removeEventListener('keydown', keydown); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   }, [hasItem, item?.id, actorId]);
   const openActorTitle = useCallback((next: KWaveContent) => {
     onOpenRelated(next);
@@ -85,7 +87,7 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, c
       className="fixed inset-0 z-50 overflow-y-auto overscroll-contain px-0 py-0 sm:px-4 sm:py-10"
       onClick={onClose}
       role="dialog"
-      aria-modal="true"
+      aria-modal={suspended ? undefined : true}
       aria-label={item.title || 'Content details'}
     >
       <div
@@ -150,7 +152,7 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, c
         </div>
         </>}
       </div>
-      <ScrollToTop container={dialog} resetKey={`${item.id}:${actorId ?? ''}`} />
+      <ScrollToTop container={dialog} active={!suspended} resetKey={`${item.id}:${actorId ?? ''}`} />
     </div>
     </>, document.body
   );

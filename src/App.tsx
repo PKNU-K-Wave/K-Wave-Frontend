@@ -133,15 +133,21 @@ function App() {
   };
 
   const askAboutItem = (item: KWaveContent) => {
-    navigate({ ...route, detail: null, contentId: undefined, actorId: undefined }, true);
-    setSelectedItem(null);
-    setDetailRequest(null);
     setChatContext(item);
     setIsChatOpen(true);
   };
 
+  const overlayOpen = Boolean(selectedItem);
   useEffect(() => {
-    if (!selectedItem && !isChatOpen) {
+    if (!overlayOpen) return;
+    const root = document.getElementById('root');
+    const wasInert = root?.inert ?? false;
+    if (root) root.inert = true;
+    return () => { if (root) root.inert = wasInert; };
+  }, [overlayOpen]);
+
+  useEffect(() => {
+    if (!selectedItem) {
       return;
     }
 
@@ -151,7 +157,7 @@ function App() {
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [selectedItem, isChatOpen]);
+  }, [selectedItem]);
 
   return (
     <UIContext.Provider value={language}><SavedContentProvider key={userId ?? 'guest'} userId={userId} onLogin={openLogin} returnRoute={route} detailOpen={Boolean(selectedItem)}>
@@ -213,6 +219,7 @@ function App() {
         onActor={actorId => navigate({ ...route, actorId })}
         onOpenRelated={openItem}
         onAsk={askAboutItem}
+        suspended={isChatOpen}
       />
 
       {!isAuthView && <ChatWidget
