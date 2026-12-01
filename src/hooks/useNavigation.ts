@@ -55,5 +55,6 @@ export function useNavigation() {
     window.addEventListener('wheel', cancel, { passive: true }); window.addEventListener('touchstart', cancel, { passive: true }); window.addEventListener('keydown', cancel);
     return () => { window.clearTimeout(id); window.removeEventListener('wheel', cancel); window.removeEventListener('touchstart', cancel); window.removeEventListener('keydown', cancel); };
   }, [route.view, route.detail]);
-  return { route, navigate, closeDetails, backDetail };
+  const canBackDetail = Boolean(route.actorId) || readDetailHistory(route, window.history.state).depth > 1;
+  return { route, navigate, closeDetails, backDetail, canBackDetail };
 }

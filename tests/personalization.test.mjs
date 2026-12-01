@@ -34,6 +34,27 @@ test('favorites use bearer auth, paginate, and distinguish content and domain ID
   await api.changeFavorite(16074, false, 'test-token', signal);
 });
 
+test('an account with no favorites loads successfully without extra page requests', async t => {
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls++;
+    return ok(page([], 0, 0));
+  });
+  assert.deepEqual(await api.fetchFavorites('test-token', signal), []);
+  assert.equal(calls, 1);
+});
+
+test('failed or malformed favorites responses are not treated as an empty collection', async t => {
+  for (const response of [
+    { ok: false, status: 503, statusText: 'Unavailable' },
+    ok(null),
+    ok({ content: [], number: 0 }),
+  ]) {
+    t.mock.method(globalThis, 'fetch', async () => response);
+    await assert.rejects(api.fetchFavorites('test-token', signal));
+  }
+});
+
 test('recommendation endpoints use selected language without rewriting saved tags', async t => {
   const seen = [];
   t.mock.method(globalThis, 'fetch', async url => {

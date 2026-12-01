@@ -36,7 +36,7 @@ const navItems: Array<{ view: View; label: string; icon: LucideIcon }> = [
 
 function App() {
   const auth = useAuth();
-  const { route, navigate, closeDetails, backDetail } = useNavigation();
+  const { route, navigate, closeDetails, backDetail, canBackDetail } = useNavigation();
   const view = isGoogleCallback && auth.status === 'loading' || isGoogleSignInEntry && auth.status === 'loading' ? 'login' : route.view;
   const setView = useCallback((next: View) => { if (view === 'login' && next !== 'login') writeState('save-intent', null); setFromSearch(false); setIsChatOpen(false); navigate({ view: next, query: '', detail: null }); }, [navigate, view]);
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -208,6 +208,7 @@ function App() {
         allContent={content.allContent}
         onClose={closeDetails}
         onBack={backDetail}
+        canBack={canBackDetail}
         actorId={route.actorId ?? null}
         onActor={actorId => navigate({ ...route, actorId })}
         onOpenRelated={openItem}

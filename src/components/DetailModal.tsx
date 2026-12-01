@@ -5,7 +5,7 @@ import { ExternalLink, Instagram, Link2, MessageCircle, Music2, Play, Quote, Use
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ActorPanel } from './ActorPanel';
-import { KWaveMark } from './KWaveMark';
+import { ScrollToTop } from './ScrollToTop';
 import { detailScrollTop, useDetailScroll } from '../hooks/useDetailScroll';
 import { SongPreview } from './SongPreview';
 import { SaveButton } from './SaveButton';
@@ -23,6 +23,7 @@ type DetailModalProps = {
   allContent: KWaveContent[];
   onClose: () => void;
   onBack: () => void;
+  canBack?: boolean;
   actorId: number | null;
   onActor: (id: number) => void;
   onOpenRelated: (item: KWaveContent) => void;
@@ -33,7 +34,7 @@ type DetailModalProps = {
   onRetry?: () => void;
 };
 
-export function DetailModal({ item, allContent, onClose: closeDetails, onBack, actorId, onActor: navigateActor, onOpenRelated: navigateRelated, onAsk, language, loading, error, onRetry }: DetailModalProps) {
+export function DetailModal({ item, allContent, onClose: closeDetails, onBack, canBack = false, actorId, onActor: navigateActor, onOpenRelated: navigateRelated, onAsk, language, loading, error, onRetry }: DetailModalProps) {
   const t = useUI();
   const [shareStatus, setShareStatus] = useState('');
   const dialog = useRef<HTMLDivElement>(null);
@@ -76,35 +77,34 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, a
   }
 
   return createPortal(
+    <>
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm" />
     <div
       ref={dialog}
       tabIndex={-1}
-      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-ink/60 px-0 py-0 backdrop-blur-sm sm:px-4 sm:py-10"
+      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain px-0 py-0 sm:px-4 sm:py-10"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={item.title || 'Content details'}
     >
       <div
-        className="mx-auto min-h-screen max-w-5xl bg-paper shadow-soft sm:min-h-0 sm:rounded-lg"
+        className="relative mx-auto min-h-screen max-w-5xl bg-paper shadow-soft sm:min-h-0 sm:rounded-lg"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
-          <div className="flex min-w-0 items-center gap-2"><KWaveMark className="h-8 w-8" /><span className="bg-gradient-to-r from-[#b85b55] to-[#347a73] bg-clip-text text-base font-black text-transparent sm:text-lg">K-Wave</span></div>
-          <div className="flex shrink-0 gap-2">
-          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-ink/5" onClick={() => { saveScroll(); onBack(); }} aria-label={t('Back to previous detail')} title={t('Back to previous detail')}><Undo2 className="h-5 w-5" aria-hidden="true" /></button>
+        <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 flex gap-2 sm:right-4">
+          {canBack && <button className="hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-ink/5 md:grid" onClick={() => { saveScroll(); onBack(); }} aria-label={t('Back to previous detail')} title={t('Back to previous detail')}><Undo2 className="h-5 w-5" aria-hidden="true" /></button>}
           <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-coral hover:text-white" onClick={onClose} aria-label={t('Close all details')} title={t('Close all details')}><X className="h-5 w-5" aria-hidden="true" /></button>
-          </div>
         </div>
         <FavoriteError />
-        {actorId !== null ? <ActorPanel actorId={actorId} language={language} onOpen={openActorTitle} /> : <>
+        {actorId !== null ? <div className="pt-16"><ActorPanel actorId={actorId} language={language} onOpen={openActorTitle} /></div> : <>
         <div className="relative grid min-h-[20rem] md:grid-cols-[0.9fr_1.1fr]">
           <div className={`flex justify-center bg-ink/5 p-4 ${item.kind === 'food' ? 'self-start items-start' : 'items-center'}`}>
             {item.kind === 'food' ? <div data-food-detail-image className="aspect-[4/3] w-full overflow-hidden">
               <ContentImage className="h-full w-full object-contain" src={detailImageUrl(item.imageUrl)} alt="" loading="eager" />
             </div> : <ContentImage className="max-h-[65vh] w-full object-contain md:max-h-[36rem]" src={detailImageUrl(item.imageUrl)} alt="" />}
           </div>
-          <div className="flex flex-col justify-end p-5 sm:p-8">
+          <div className="flex flex-col justify-end p-5 sm:p-8 md:pt-20">
             <div className="mb-3"><SaveButton item={item} /></div>
             <button className="mb-3 inline-flex min-h-11 w-fit items-center gap-2 text-sm font-bold text-sea" onClick={async () => { try { await navigator.clipboard.writeText(window.location.href); setShareStatus('Link copied'); } catch { setShareStatus(window.location.href); } }}><Share2 className="h-4 w-4" />{t("Copy link")}</button>
             {shareStatus && <p role="status" className="mb-3 break-all text-xs text-sea">{t(shareStatus)}</p>}
@@ -150,7 +150,9 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, a
         </div>
         </>}
       </div>
-    </div>, document.body
+      <ScrollToTop container={dialog} resetKey={`${item.id}:${actorId ?? ''}`} />
+    </div>
+    </>, document.body
   );
 }
 

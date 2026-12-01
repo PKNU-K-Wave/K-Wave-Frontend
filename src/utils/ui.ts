@@ -3,6 +3,8 @@ import type { Language } from '../types/content';
 
 export const UIContext = createContext<Language>('en');
 const translations: Record<string, [string, string]> = {
+  'Back to top': ['返回顶部', 'ページの先頭へ'],
+  'Retry loading favorites': ['重新加载收藏', 'お気に入りを再読み込み'],
   'Back to previous detail': ['返回上一详情', '前の詳細に戻る'],
   'Close all details': ['关闭所有详情', '詳細をすべて閉じる'],
   'No taste options available.': ['暂无可选偏好。', '選択できる好みがありません。'],
