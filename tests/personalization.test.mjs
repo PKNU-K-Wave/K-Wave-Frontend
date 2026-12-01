@@ -86,11 +86,11 @@ test('all personal recommendation categories use the authenticated account and p
     seen.push(type);
     return ok(page([19, 3].map(contentId => ({ contentId, type, title: String(contentId), reason: 'TASTE', genres: [] }))));
   });
-  for (const type of ['movie', 'drama', 'song', 'artist']) {
+  for (const type of ['movie', 'drama', 'song', 'artist', 'food']) {
     const picks = await api.fetchPersonalRecommendations(type, 'en', 'account-token', signal);
     assert.deepEqual(picks.map(pick => pick.contentId), [19, 3]);
   }
-  assert.deepEqual(seen, ['movie', 'drama', 'song', 'artist']);
+  assert.deepEqual(seen, ['movie', 'drama', 'song', 'artist', 'food']);
 });
 
 test('artist displays generationName separately from the filter key', async t => {

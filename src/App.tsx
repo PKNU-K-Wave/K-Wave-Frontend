@@ -154,7 +154,7 @@ function App() {
   }, [selectedItem, isChatOpen]);
 
   return (
-    <UIContext.Provider value={language}><SavedContentProvider key={userId ?? 'guest'} userId={userId} onLogin={openLogin} returnRoute={route}>
+    <UIContext.Provider value={language}><SavedContentProvider key={userId ?? 'guest'} userId={userId} onLogin={openLogin} returnRoute={route} detailOpen={Boolean(selectedItem)}>
     <div className="min-h-screen pb-24 md:pb-0">
       <div data-site-header className="sticky top-[var(--header-offset,0px)] z-30 bg-paper/95 backdrop-blur transition-[top] duration-200 motion-reduce:transition-none md:top-0">
       <Header selectedLanguage={language} onLanguageChange={setLanguage} onHomeClick={() => { setView('home'); setFromSearch(false); }} query={query} onQueryChange={setQuery} onSearch={() => { writeState('last-query', query.trim()); navigate({ view: 'search', query: query.trim(), detail: null }); setFromSearch(false); }} isLoginView={isAuthView} onChat={() => setIsChatOpen(true)} />
@@ -189,7 +189,7 @@ function App() {
       {view === 'login' || ((view === 'onboarding' || view === 'recommendations') && !isSignedIn) ? <LoginPage onBack={() => setView('home')} onGoogleLogin={loginWithGoogle} busy={auth.status === 'loading'} error={loginError ?? auth.error} onRetrySession={canRestoreSession() ? () => { void retrySession(); } : undefined} /> : view === 'onboarding' && userId ? (
         <PreferenceSetupPage key={userId} userId={userId} onComplete={() => setView('recommendations')} onSkip={() => setView('home')} />
       ) : view === 'recommendations' && userId ? (
-        <RecommendationsPage key={userId} userId={userId} content={content} language={language} onOpenRecommendation={openRecommendedItem} onLogout={logout} />
+        <RecommendationsPage key={userId} userId={userId} language={language} onOpenRecommendation={openRecommendedItem} onLogout={logout} />
       ) : null}
 
       {visited.includes('home') && <div hidden={view !== 'home'}><HomePage content={content} onOpen={openItem} onSelectCategory={exploreCategory} onTimeMachine={() => {setIsChatOpen(false);navigate({view:'timeline',year:readState('timeline-year-v2',2019),query:'',detail:null});}} /></div>}
