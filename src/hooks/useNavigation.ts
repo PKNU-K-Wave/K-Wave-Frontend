@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { detailHistory, readDetailHistory, readRoute, routeHash, withoutDetail, type Route } from '../utils/navigation';
-import { readState, writeState } from '../utils/browserState';
 
 export function useNavigation() {
   const [route, setRoute] = useState(readRoute);
   const closing = useRef<Route | null>(null);
   const navigate = useCallback((next: Route, replace = false) => {
     const old = readRoute();
-    if (!old.detail) writeState(`scroll:${old.view}`, window.scrollY);
     const hash = routeHash(next);
     if (window.location.hash !== hash) window.history[replace ? 'replaceState' : 'pushState'](detailHistory(next, old, window.history.state, replace), '', hash);
     setRoute(next);
+    if (!next.detail) window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
   const closeDetails = useCallback(() => {
     if (closing.current) return;
@@ -41,20 +40,17 @@ export function useNavigation() {
     window.addEventListener('popstate', update); window.addEventListener('hashchange', update);
     // Auth bootstrap may have sanitized a callback URL before these listeners were installed.
     update();
-    const save = () => { const current = readRoute(); if (!current.detail) writeState(`scroll:${current.view}`, window.scrollY); };
-    window.addEventListener('scroll', save, { passive: true });
-    return () => { window.history.scrollRestoration = previousRestoration; window.removeEventListener('popstate', update); window.removeEventListener('hashchange', update); window.removeEventListener('scroll', save); };
+    return () => { window.history.scrollRestoration = previousRestoration; window.removeEventListener('popstate', update); window.removeEventListener('hashchange', update); };
   }, []);
-  useEffect(() => {
-    if (route.detail) return;
-    const y = readState<number>(`scroll:${route.view}`, 0);
-    let id: number; let attempt = 0; let cancelled = false;
-    const cancel = () => { cancelled = true; };
-    const restore = () => { if (cancelled) return; window.scrollTo({ top: y, behavior: 'instant' }); if (document.documentElement.scrollHeight - window.innerHeight < y && attempt++ < 20) id = window.setTimeout(restore, 150); };
-    id = window.setTimeout(restore, 0);
-    window.addEventListener('wheel', cancel, { passive: true }); window.addEventListener('touchstart', cancel, { passive: true }); window.addEventListener('keydown', cancel);
-    return () => { window.clearTimeout(id); window.removeEventListener('wheel', cancel); window.removeEventListener('touchstart', cancel); window.removeEventListener('keydown', cancel); };
-  }, [route.view, route.detail]);
+  const previousRoute = useRef<Route | null>(null);
+  useLayoutEffect(() => {
+    const previous = previousRoute.current;
+    previousRoute.current = route;
+    // Closing a detail keeps its underlying page; changing the page starts at the top.
+    if (!route.detail && (!previous || previous.view !== route.view || previous.query !== route.query || previous.year !== route.year)) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [route]);
   const canBackDetail = Boolean(route.actorId) || readDetailHistory(route, window.history.state).depth > 1;
   return { route, navigate, closeDetails, backDetail, canBackDetail };
 }

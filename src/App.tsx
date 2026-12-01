@@ -57,7 +57,6 @@ function App() {
   const exploreCategory = (category: CategoryView) => {
     const keys = category === 'video' ? ['video-page'] : category === 'kpop' ? ['kpop-page:songs', 'kpop-page:artists'] : ['food-page:foods', 'food-page:recipes'];
     keys.forEach(key => writeState(key, 0));
-    writeState(`scroll:${category}`, 0);
     setExploreRevision(current => ({ ...current, [category]: current[category] + 1 }));
     setView(category);
   };
