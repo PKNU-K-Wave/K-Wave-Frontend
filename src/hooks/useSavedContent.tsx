@@ -70,7 +70,7 @@ export function SavedContentProvider({ userId, onLogin, children, returnRoute, d
     const id = favoriteId(item);
     if (!id) return;
     const signal = session.current?.signal;
-    if (!ready || writing.current || !signal || signal.aborted) return;
+    if (loading || writing.current || !signal || signal.aborted) return;
     writing.current = true; setBusy(true); setError(null);
     try {
       // A timed-out write may already have reached the server. Reconcile before retrying it.
@@ -80,6 +80,8 @@ export function SavedContentProvider({ userId, onLogin, children, returnRoute, d
       if (!signal.aborted) {
         setItems(add ? present ? list : [item, ...list] : list.filter(saved => favoriteId(saved) !== id));
         failedChange.current = null;
+        // A confirmed write is usable even when the initial collection read failed.
+        if (!ready) setRetry(value => value + 1);
       }
     } catch {
       if (!signal.aborted) { failedChange.current = { item, add }; setError('Could not update favorites.'); }
@@ -97,7 +99,7 @@ export function SavedContentProvider({ userId, onLogin, children, returnRoute, d
     if (change) void applyChange(change.item, change.add, true);
     else setRetry(value => value + 1);
   };
-  return <Context.Provider value={{ items, error, toggle, loading, busy: busy || !ready, retrying: loading || busy, signedIn: Boolean(userId), retry: retryError, dismiss: () => { if (error !== 'Could not load favorites.') setError(null); } }}>
+  return <Context.Provider value={{ items, ready, error, toggle, loading, busy: busy || loading, retrying: loading || busy, signedIn: Boolean(userId), retry: retryError, dismiss: () => { if (error !== 'Could not load favorites.') setError(null); } }}>
     {children}
     {!detailOpen && <FavoriteError />}
   </Context.Provider>;
