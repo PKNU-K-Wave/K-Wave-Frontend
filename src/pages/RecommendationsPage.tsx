@@ -20,8 +20,8 @@ type RecommendationsPageProps = {
 const groups = [{ id: 'video', name: 'K-Video' }, { id: 'kpop', name: 'K-POP' }, { id: 'food', name: 'K-Food' }] as const;
 export function RecommendationsPage({ onOpenRecommendation, userId, language, onLogout }: RecommendationsPageProps) {
   const t = useUI();
-  const { items, loading: loadingSaved, error: savedError, retry: retrySaved } = useSavedContent();
-  const savedLoadFailed = savedError === 'Could not load favorites.';
+  const { items, ready: savedReady, loading: loadingSaved, retry: retrySaved } = useSavedContent();
+  const savedLoadFailed = !savedReady && !loadingSaved;
   const [tab, setTab] = useState<Collection>('video');
   const [videoType, setVideoType] = useState<PersonalType>('movie');
   const [musicType, setMusicType] = useState<PersonalType>('song');
