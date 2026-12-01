@@ -5,6 +5,7 @@ const blocks = new Set(['p', 'div', 'section', 'article', 'header', 'footer', 'b
 const hidden = new Set(['script', 'style', 'iframe', 'object', 'embed', 'template', 'head', 'noscript']);
 const textFields = new Set(['title', 'name', 'originalName', 'nameKo', 'nameRomanized', 'categoryName', 'subtitle', 'description', 'summary', 'scene', 'culturalBackground', 'lineText', 'biography', 'character', 'characterName', 'originalCharacterName', 'originalDirector', 'role', 'director', 'artistName', 'featuring', 'fandomName', 'fandomCulture', 'agency', 'ingredients', 'taste', 'howToEat', 'tip', 'imageAuthor', 'imageLicense', 'cookTime', 'difficulty', 'album', 'artist', 'text', 'relationReason', 'reason', 'line', 'knownFor']);
 const textArrays = new Set(['tags', 'genres', 'famousLines', 'ingredients', 'steps', 'reasons']);
+const optionalMetadataFields = new Set(['subtitle', 'fandomName', 'fandomCulture', 'agency']);
 
 // Parse as text, never as a live DOM or HTML rendered by React.
 export function displayText(value: string, trim = true): string {
@@ -38,7 +39,11 @@ export function displayText(value: string, trim = true): string {
 
 // Only display fields are normalized: URLs, IDs, filter codes, auth data and answer citation offsets stay intact.
 export function displayData<T>(value: T, key = ''): T {
-  if (typeof value === 'string') return (textFields.has(key) || textArrays.has(key) || key === '' ? displayText(value) : value) as T;
+  if (typeof value === 'string') {
+    const text = textFields.has(key) || textArrays.has(key) || key === '' ? displayText(value) : value;
+    if (optionalMetadataFields.has(key) && /^(?:현재\s*)?준비\s*중[.!…]*$/.test(text.trim())) return '' as T;
+    return text as T;
+  }
   if (Array.isArray(value)) return value.map(item => displayData(item, key)) as T;
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([field, item]) => [field, displayData(item, field)])) as T;
   return value;

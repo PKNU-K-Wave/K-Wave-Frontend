@@ -34,3 +34,17 @@ test('normalization is stable for typical source markup and preserves segment sp
   assert.equal(displayText('Hello<br>world ', false), 'Hello\nworld ');
 });
 
+test('optional metadata hides preparation placeholders without changing actual content', () => {
+  for (const placeholder of ['현재준비중', ' 현재 준비 중 ', '준비중', '현재 준비중...', '<b>현재준비중</b>']) {
+    const input = { title: '현재준비중', description: '새 앨범을 현재 준비중입니다.', subtitle: placeholder, fandomName: placeholder, fandomCulture: placeholder, agency: placeholder };
+    const result = displayData(input);
+    for (const key of ['subtitle', 'fandomName', 'fandomCulture', 'agency']) assert.equal(result[key], '');
+    assert.equal(result.title, input.title);
+    assert.equal(result.description, input.description);
+    assert.equal(input.subtitle, placeholder);
+  }
+  const real = { subtitle: 'ARMY', fandomName: 'Bunnies', fandomCulture: 'Fans are preparing a concert.', agency: 'Big Hit Music', tags: ['Pop'], fandomId: 17 };
+  assert.deepEqual(displayData(real), real);
+  assert.deepEqual(displayData({ subtitle: null, fandomName: null }), { subtitle: null, fandomName: null });
+});
+
