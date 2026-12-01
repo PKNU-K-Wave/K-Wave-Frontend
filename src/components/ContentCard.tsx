@@ -30,7 +30,7 @@ export function ContentCard({ item, onOpen, variant = 'compact', language }: Con
   if (variant === 'saved') return <div className="relative min-w-0 rounded-lg bg-white ring-1 ring-ink/10">
     <button className="flex h-full min-h-28 w-full items-center gap-3 p-3 text-left transition hover:bg-ink/5" onClick={() => onOpen(item)}>
       <ContentImage src={item.thumbnailUrl || item.imageUrl} className="h-24 w-16 shrink-0 rounded bg-ink/5 object-contain" />
-      <div className="min-w-0 flex-1 pr-10"><p className="text-[10px] font-bold uppercase text-sea">{item.kind === 'idol' ? t("Artist") : item.kind}</p><h3 className="mt-1 line-clamp-2 break-words text-sm font-black leading-5">{item.title}</h3><p className="mt-1 line-clamp-1 text-xs text-ink/55">{item.subtitle}</p></div>
+      <div className="min-w-0 flex-1 pr-10"><p className="text-[10px] font-bold uppercase text-sea">{item.kind === 'idol' ? t("Artist") : item.kind}</p><h3 className="mt-1 line-clamp-2 break-words text-sm font-black leading-5">{item.title}</h3>{item.subtitle && <p className="mt-1 line-clamp-1 text-xs text-ink/55">{item.subtitle}</p>}</div>
     </button>
     <div className="absolute right-2 top-2"><SaveButton item={item} /></div>
   </div>;
@@ -62,7 +62,7 @@ export function ContentCard({ item, onOpen, variant = 'compact', language }: Con
         <h3 className={`${isLarge ? 'text-2xl sm:text-3xl' : `line-clamp-2 break-words text-sm sm:text-lg ${isVideo ? 'min-h-9 sm:min-h-[2.8rem]' : ''}`} font-black leading-tight tracking-normal text-ink`}>
           {item.title}
         </h3>
-        <p className="mt-1 line-clamp-1 text-xs font-semibold text-sea sm:text-sm">{item.subtitle}</p>
+        {item.subtitle && <p className="mt-1 line-clamp-1 text-xs font-semibold text-sea sm:text-sm">{item.subtitle}</p>}
         {(item.kind === 'movie' || item.kind === 'drama') && item.voteAverage != null && (item.voteCount ?? 0) > 0 && <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-ink/65"><Star className="h-3.5 w-3.5 text-sea" aria-hidden="true" /><span>{item.voteAverage.toFixed(1)} / 10</span><span className="ml-1 text-ink/45">({item.voteCount?.toLocaleString()})</span></p>}
         {isVideo && language && translationNotice(language, item.resolvedLanguage) && <p className="mt-2 text-xs text-ink/50">{language === 'ja' ? '翻訳準備中' : language === 'zh' ? '翻译准备中' : t("Translation pending")}</p>}
         {(isVideo ? item.summary || item.description : item.description) && <p className="mt-3 hidden text-sm leading-6 text-ink/60 sm:line-clamp-3">{isVideo ? item.summary || item.description : item.description}</p>}

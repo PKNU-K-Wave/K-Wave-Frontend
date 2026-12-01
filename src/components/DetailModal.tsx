@@ -119,7 +119,7 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, c
             </div>
             <p className="text-xs font-black uppercase tracking-[0.18em] text-coral">{item.kind}</p>
             <h2 className="mt-2 text-3xl font-black leading-tight tracking-normal text-ink sm:text-5xl">{item.title}</h2>
-            <p className="mt-2 text-base font-bold text-sea">{item.subtitle}</p>
+            {item.subtitle && <p className="mt-2 text-base font-bold text-sea">{item.subtitle}</p>}
             <p className="mt-5 max-w-2xl whitespace-pre-line text-sm leading-7 text-ink/65">{item.description}</p>
             {(item.kind === 'movie' || item.kind === 'drama') && translationNotice(language, item.resolvedLanguage) && <p className="mt-3 text-xs font-semibold text-ink/50">{translationNotice(language, item.resolvedLanguage)}</p>}
             {item.kind === 'food' && item.foodInfo?.resolvedLanguage === 'ko' && <p className="mt-3 text-xs text-ink/50">{t('Translation pending')}</p>}
