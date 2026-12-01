@@ -8,9 +8,9 @@ import { fetchSearchDetail, searchContent, type ApiPage, type SearchResult, type
 import type { KWaveContent, Language } from '../types/content';
 
 const copy = {
-  en: { title: 'Search results', all: 'All', video: 'Videos', song: 'Songs', artist: 'Artists', empty: 'No results found.', prompt: 'Search for a title or artist.', error: 'Search is unavailable. Please try again.', detailError: 'Could not open this content. Please try again.', retry: 'Try again', loading: 'Loading', results: 'results', back: 'Back to search' },
-  zh: { title: '搜索结果', all: '全部', video: '影视', song: '歌曲', artist: '艺人', empty: '没有找到结果。', prompt: '搜索作品或艺人。', error: '搜索暂不可用，请重试。', detailError: '无法打开此内容，请重试。', retry: '重试', loading: '加载中', results: '条结果', back: '返回搜索' },
-  ja: { title: '検索結果', all: 'すべて', video: '映像', song: '楽曲', artist: 'アーティスト', empty: '結果が見つかりません。', prompt: '作品名やアーティスト名で検索。', error: '検索できませんでした。もう一度お試しください。', detailError: 'コンテンツを開けませんでした。', retry: '再試行', loading: '読み込み中', results: '件', back: '検索に戻る' },
+  en: { title: 'Search results', all: 'All', video: 'Videos', song: 'Songs', artist: 'Artists', food: 'Food', empty: 'No results found.', prompt: 'Search for a title, artist or food.', error: 'Search is unavailable. Please try again.', detailError: 'Could not open this content. Please try again.', retry: 'Try again', loading: 'Loading', results: 'results', back: 'Back to search' },
+  zh: { title: '搜索结果', all: '全部', video: '影视', song: '歌曲', artist: '艺人', food: '美食', empty: '没有找到结果。', prompt: '搜索作品、艺人或美食。', error: '搜索暂不可用，请重试。', detailError: '无法打开此内容，请重试。', retry: '重试', loading: '加载中', results: '条结果', back: '返回搜索' },
+  ja: { title: '検索結果', all: 'すべて', video: '映像', song: '楽曲', artist: 'アーティスト', food: 'グルメ', empty: '結果が見つかりません。', prompt: '作品名・アーティスト名・料理名で検索。', error: '検索できませんでした。もう一度お試しください。', detailError: 'コンテンツを開けませんでした。', retry: '再試行', loading: '読み込み中', results: '件', back: '検索に戻る' },
 };
 
 export function SearchPage({ query, language, active, fallbackContent, onOpen, onSearchQuery }: { query: string; language: Language; active: boolean; fallbackContent: KWaveContent[]; onOpen: (item: KWaveContent) => void; onSearchQuery: (query: string) => void }) {
@@ -35,8 +35,8 @@ export function SearchPage({ query, language, active, fallbackContent, onOpen, o
         if (controller.signal.aborted) return;
         const normalized = query.trim().toLocaleLowerCase();
         const matches = fallbackContent.filter(item => {
-          const matchesType = !type || (type === 'VIDEO' && ['movie', 'drama'].includes(item.kind)) || (type === 'SONG' && item.kind === 'song') || (type === 'ARTIST' && item.kind === 'idol');
-          return item.kind !== 'food' && matchesType && `${item.title} ${item.subtitle} ${item.tags.join(' ')} ${item.description}`.toLocaleLowerCase().includes(normalized);
+          const matchesType = !type || searchTypeOf(item) === type;
+          return matchesType && `${item.title} ${item.subtitle} ${item.tags.join(' ')} ${item.description}`.toLocaleLowerCase().includes(normalized);
         });
         const pageItems = matches.slice(page * 12, page * 12 + 12).map(toFallbackSearchResult);
         setData({ content: pageItems, number: page, totalPages: Math.ceil(matches.length / 12), totalElements: matches.length });
@@ -50,13 +50,14 @@ export function SearchPage({ query, language, active, fallbackContent, onOpen, o
     if (!opening) return;
     const controller = new AbortController();
     setDetailError(false);
-    const localItem = fallbackContent.find(item => item.id === `${opening.resultType === 'ARTIST' ? 'artist' : opening.resultType === 'SONG' ? 'song' : 'video'}-${opening.domainId}`);
+    const localItem = fallbackContent.find(item => item.id === `${idPrefix[opening.resultType]}-${opening.domainId}`);
     (usingFallback && localItem ? Promise.resolve(localItem) : fetchSearchDetail(opening, language, controller.signal)).then((item) => {
       if (!controller.signal.aborted) { setOpening(null); onOpen(item); }
     }).catch(() => { if (!controller.signal.aborted) { setOpening(null); setDetailError(true); } });
     return () => controller.abort();
   }, [opening, language, active, onOpen, fallbackContent, usingFallback]);
-  const filters: Array<[SearchType | '', string]> = [['', c.all], ['VIDEO', c.video], ['SONG', c.song], ['ARTIST', c.artist]];
+  const filters: Array<[SearchType | '', string]> = [['', c.all], ['VIDEO', c.video], ['SONG', c.song], ['ARTIST', c.artist], ['FOOD', c.food]];
+  const typeLabel: Record<SearchType, string> = { VIDEO: c.video, SONG: c.song, ARTIST: c.artist, FOOD: c.food };
   return <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
     <h1 className="break-words text-2xl font-black">{c.title}{query && `: ${query}`}</h1>
     {recent.length > 0 && <section aria-label={t('Recent searches')} className="mt-4 border-b border-ink/10 pb-4"><div className="flex items-center justify-between"><h2 className="text-sm font-bold text-ink/60">{t('Recent searches')}</h2><button className="min-h-11 text-xs text-ink/55" onClick={() => setRecent([])}>{t('Clear all')}</button></div><div className="flex flex-wrap gap-2">{recent.map(value => <span key={value} className="inline-flex max-w-full items-center rounded-lg border border-ink/10 bg-white"><button onClick={() => onSearchQuery(value)} className="min-h-11 max-w-48 truncate px-3 text-sm">{value}</button><button className="grid h-11 w-9 shrink-0 place-items-center" aria-label={`${t('Clear search')}: ${value}`} onClick={() => setRecent(current => current.filter(item => item !== value))}><X className="h-3.5 w-3.5" /></button></span>)}</div></section>}
@@ -68,13 +69,24 @@ export function SearchPage({ query, language, active, fallbackContent, onOpen, o
     {query && !data && !error && <div className="grid gap-3 lg:grid-cols-2" aria-hidden="true">{[0,1,2,3].map(i => <div key={i} className="flex h-28 items-center gap-3 rounded-lg border border-ink/5 bg-white p-3 motion-safe:animate-pulse"><div className="h-24 w-16 bg-ink/10" /><div className="h-4 w-1/2 bg-ink/5" /></div>)}</div>}
     <div aria-busy={Boolean(query && !data && !error)} className="grid gap-3 lg:grid-cols-2">{data?.content.map((item) => <button key={`${item.resultType}-${item.domainId}`} disabled={!!opening} onClick={() => setOpening(item)} className="flex min-w-0 items-center gap-3 overflow-hidden rounded-lg border border-ink/10 bg-white p-3 text-left disabled:opacity-60">
       <ContentImage src={item.thumbnailUrl || item.imageUrl} className="h-24 w-16 shrink-0 rounded bg-ink/5 object-contain" />
-      <div className="min-w-0 flex-1"><p className="text-xs font-bold text-sea">{item.resultType === 'VIDEO' ? c.video : item.resultType === 'SONG' ? c.song : c.artist}</p><h2 className="mt-1 line-clamp-2 break-words text-base font-black">{item.title}</h2><p className="mt-2 line-clamp-2 break-words text-sm text-ink/60">{item.subtitle}</p>{opening === item && <Loader2 aria-label={c.loading} className="mt-2 h-5 w-5 animate-spin" />}</div>
+      <div className="min-w-0 flex-1"><p className="text-xs font-bold text-sea">{typeLabel[item.resultType] ?? c.video}</p><h2 className="mt-1 line-clamp-2 break-words text-base font-black">{item.title}</h2><p className="mt-2 line-clamp-2 break-words text-sm text-ink/60">{item.subtitle}</p>{opening === item && <Loader2 aria-label={c.loading} className="mt-2 h-5 w-5 animate-spin" />}</div>
     </button>)}</div>
     {data && <Pagination page={page} totalPages={Math.min(data.totalPages, Math.floor(10_000 / 12) + 1)} onChange={next => { setPage(next); window.scrollTo({ top: 0 }); }} />}
   </main>;
 }
 
+// 검색 결과 종류별 화면 콘텐츠 id 앞부분 (video-541, food-17301 ...)
+const idPrefix: Record<SearchType, string> = { VIDEO: 'video', SONG: 'song', ARTIST: 'artist', FOOD: 'food' };
+
+// 화면 콘텐츠 종류를 검색 결과 종류로 바꾼다
+function searchTypeOf(item: KWaveContent): SearchType {
+  if (item.kind === 'idol') return 'ARTIST';
+  if (item.kind === 'song') return 'SONG';
+  if (item.kind === 'food') return 'FOOD';
+  return 'VIDEO';
+}
+
 function toFallbackSearchResult(item: KWaveContent): SearchResult {
   const domainId = Number(item.id.split('-').pop()) || 0;
-  return { resultType: item.kind === 'idol' ? 'ARTIST' : item.kind === 'song' ? 'SONG' : 'VIDEO', subtype: item.kind === 'movie' || item.kind === 'drama' ? item.kind.toUpperCase() : null, domainId, contentId: item.contentId ?? domainId, title: item.title, subtitle: item.subtitle, imageUrl: item.imageUrl };
+  return { resultType: searchTypeOf(item), subtype: item.kind === 'movie' || item.kind === 'drama' ? item.kind.toUpperCase() : null, domainId, contentId: item.contentId ?? domainId, title: item.title, subtitle: item.subtitle, imageUrl: item.imageUrl };
 }
