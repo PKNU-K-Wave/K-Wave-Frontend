@@ -432,7 +432,7 @@ async function resolvePersonalMusicDetail(item: KWaveContent, contentId: number,
   }
   throw new Error('Could not resolve the recommended title.');
 }
-export type SearchType = 'VIDEO' | 'SONG' | 'ARTIST';
+export type SearchType = 'VIDEO' | 'SONG' | 'ARTIST' | 'FOOD';
 export type SearchResult = {
   resultType: SearchType;
   subtype: string | null;
@@ -452,6 +452,8 @@ export function searchContent(q: string, language: Language, type: SearchType | 
 
 export async function fetchSearchDetail(result: SearchResult, language: Language, signal: AbortSignal, cardOnly = false): Promise<KWaveContent> {
   if (result.resultType === 'VIDEO') return fetchVideoDetailContent(result.contentId, language, signal);
+  // 음식 결과는 domainId 가 음식 ID 라 기존 음식 상세 API 로 연다
+  if (result.resultType === 'FOOD') return request<FoodResponse>(`/api/v1/foods/${result.domainId}?${new URLSearchParams({ lang: language })}`, signal).then(mapFoodToContent);
   if (result.resultType === 'ARTIST') {
     const artist = await request<ArtistResponse>(`/api/v1/artists/${result.domainId}?lang=${language}`, signal);
     if (cardOnly) return mapArtistToIdol(artist, [], []);
