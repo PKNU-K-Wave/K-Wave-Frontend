@@ -362,3 +362,18 @@ test('capability detection does not trust silently ignored year parameters', asy
     assert.deepEqual(await api.fetchVideoCapabilities(new AbortController().signal), { years: true, direction: true, ost: true });
   } finally { globalThis.fetch = original; }
 });
+
+test('video detail keeps known OTT links for buttons and the streaming row', async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ success: true, data: { contentId: 9, type: 'DRAMA', title: 'Squid Game', ottLinks: [{ provider: 'netflix', url: 'https://www.netflix.com/title/81040344' }, { provider: 'tving', url: 'https://www.tving.com/x' }] } }) });
+    const result = await api.fetchVideoDetailContent(9, 'en');
+    assert.deepEqual(result.ottLinks, [{ provider: 'netflix', url: 'https://www.netflix.com/title/81040344' }]);
+    assert.deepEqual(result.streaming, ['Netflix']);
+
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ success: true, data: { contentId: 10, type: 'MOVIE', title: 'Old server' } }) });
+    const old = await api.fetchVideoDetailContent(10, 'en');
+    assert.deepEqual(old.ottLinks, []);
+    assert.deepEqual(old.streaming, []);
+  } finally { globalThis.fetch = original; }
+});

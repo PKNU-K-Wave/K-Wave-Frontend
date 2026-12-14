@@ -5,7 +5,7 @@ import { detailImageUrl } from '../utils/imageUrl';
 import { withRequestDeadline } from './requestDeadline';
 import { groupTrends, safeTrendUrl } from '../utils/trends';
 import type { TrendGroups } from '../types/trends';
-import type { FoodContent, FoodInfo, RecipeDetail, RecipeSummary, IdolContent, KWaveContent, Language, Person, SongContent, VideoContent } from '../types/content';
+import type { FoodContent, FoodInfo, RecipeDetail, RecipeSummary, IdolContent, KWaveContent, Language, OttLink, Person, SongContent, VideoContent } from '../types/content';
 
 const DEFAULT_API_BASE_URL = 'https://kwavepknu.me';
 export async function fetchTrendFeed(language: Language, signal?: AbortSignal) {
@@ -173,6 +173,7 @@ type VideoSummaryResponse = {
 
 type VideoDetailResponse = VideoSummaryResponse & {
   foods?: VideoContent['foods'] | null;
+  ottLinks?: Array<{ provider: string; url: string }> | null;
   culturalBackground?: string | null;
   seasonCount?: number | null;
   totalEpisodes?: number | null;
@@ -626,9 +627,17 @@ function mapVideoToContent(video: VideoSummaryResponse | VideoDetailResponse): V
       ...(detail.osts ?? []).map(song => mapSongToContent(song, { artistId: song.artistId ?? 0, name: song.artistName ?? '', isGroup: false })),
       ...(detail.relatedContents ?? []).map(mapVideoToContent),
     ],
-    streaming: [],
+    ...mapOttLinks(detail.ottLinks),
     famousLines: (detail.famousLines ?? []).map((line) => line.lineText).filter(line => line?.trim() && line.trim() !== '현재준비중'),
   };
+}
+
+const OTT_NAMES: Record<OttLink['provider'], string> = { netflix: 'Netflix', disney: 'Disney+' };
+
+// 상세 응답의 OTT 바로가기를 버튼용 목록과 정보표용 이름으로 바꾼다 (모르는 OTT 는 버린다)
+function mapOttLinks(links: VideoDetailResponse['ottLinks']): Pick<VideoContent, 'ottLinks' | 'streaming'> {
+  const ottLinks = (links ?? []).filter((link): link is OttLink => link.provider in OTT_NAMES);
+  return { ottLinks, streaming: ottLinks.map(link => OTT_NAMES[link.provider]) };
 }
 
 function mapActorToPerson(actor: NonNullable<VideoDetailResponse['actors']>[number]): Person {
