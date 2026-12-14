@@ -158,6 +158,8 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, c
   );
 }
 
+const OTT_BUTTON_LABELS: Record<NonNullable<VideoContent['ottLinks']>[number]['provider'], string> = { netflix: 'Watch on Netflix', disney: 'Watch on Disney+' };
+
 function VideoDetails({
   item,
   language,
@@ -183,6 +185,7 @@ function VideoDetails({
           ['Episodes', item.totalEpisodes != null && item.totalEpisodes > 0 ? String(item.totalEpisodes) : ''],
         ]}
       />
+      {item.ottLinks && item.ottLinks.length > 0 && <div className="flex flex-wrap gap-3">{item.ottLinks.map(link => <ExternalButton key={link.provider} href={link.url} label={OTT_BUTTON_LABELS[link.provider]} icon="play" />)}</div>}
       {item.voteAverage != null && (item.voteCount ?? 0) > 0 && <p className="text-sm font-semibold text-sea">{item.voteAverage.toFixed(1)} / 10 · {item.voteCount?.toLocaleString()} {t("votes")}</p>}
       {item.culturalBackground && <section><h3 className="text-lg font-black">{t("Cultural background")}</h3><p className="mt-3 whitespace-pre-line text-sm leading-7 text-ink/65">{item.culturalBackground}</p></section>}
       {item.kind === 'drama' && (item.seasons?.length ?? 0) > 0 && <section><h3 className="text-lg font-black">{language === 'ja' ? 'シーズン' : language === 'zh' ? '季数' : t("Seasons")}</h3><ul className="mt-3 divide-y divide-ink/10">{item.seasons?.map(season => <li key={season.number} className="flex flex-wrap items-baseline justify-between gap-2 py-3 text-sm"><span className="font-bold">{seasonLabel(season, language)}</span><span className="text-ink/60">{[season.episodes != null ? `${season.episodes} ${language === 'ja' ? '話' : language === 'zh' ? '集' : 'episodes'}` : '', season.airDate || ''].filter(Boolean).join(' · ')}</span></li>)}</ul></section>}

@@ -19,6 +19,9 @@ export type BaseContent = {
   description: string;
 };
 
+// 넷플릭스·디즈니+ 작품 페이지로 바로 가는 주소
+export type OttLink = { provider: 'netflix' | 'disney'; url: string };
+
 export type VideoContent = BaseContent & {
   kind: 'movie' | 'drama';
   year: number;
@@ -28,6 +31,7 @@ export type VideoContent = BaseContent & {
   cast: Person[];
   ostIds: string[];
   streaming: string[];
+  ottLinks?: OttLink[];
   famousLines?: string[];
   connectedItems?: KWaveContent[];
   voteAverage?: number;
