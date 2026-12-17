@@ -1,7 +1,7 @@
 import { useUI } from "../utils/ui";
 import { ContentImage } from "./ContentImage";
 import { ArrowUpRight, Bot, MessageSquarePlus, Send, Sparkles, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { FormEvent } from 'react';
 import {
@@ -14,8 +14,7 @@ import {
   type ChatCitation,
 } from '../api/backend';
 import type { KWaveContent, Language } from '../types/content';
-import { citedAnswerSegments } from '../utils/chatCitations';
-import { displayText } from '../utils/displayText';
+const ChatAnswer = lazy(() => import('./ChatAnswer').then(module => ({ default: module.ChatAnswer })));
 
 type ChatMessage = {
   id: string;
@@ -286,9 +285,7 @@ function ChatBubble({ message, onOpenSuggestion, onRetry, isSending }: { message
   return (
     <div className={isUser ? 'ml-10' : 'mr-4'}>
       <div className={`whitespace-pre-line break-words rounded-lg px-3.5 py-3 text-sm leading-6 ${isUser ? 'bg-ink text-white' : 'bg-white text-ink/70'}`}>
-        {citedAnswerSegments(message.text, isUser ? [] : message.citations).map((segment, index) => segment.url
-          ? <a key={index} href={segment.url} target="_blank" rel="noopener noreferrer" title={segment.title} aria-label={`Source: ${segment.title}`} className="font-bold text-sea underline underline-offset-2">{segment.text}</a>
-          : <span key={index}>{isUser ? segment.text : displayText(segment.text, false)}</span>)}
+        {isUser ? <span>{message.text}</span> : <Suspense fallback={<span aria-hidden="true" className="inline-block h-4 w-24 rounded bg-ink/5 motion-safe:animate-pulse" />}><ChatAnswer text={message.text} citations={message.citations} /></Suspense>}
       </div>
       {message.retry && <div role="alert"><button type="button" disabled={isSending} onClick={onRetry} className="min-h-11 text-sm font-bold text-sea disabled:opacity-40">{t('Try again')}</button></div>}
       {message.suggestions && message.suggestions.length > 0 ? (

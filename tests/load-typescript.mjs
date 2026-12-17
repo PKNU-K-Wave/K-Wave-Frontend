@@ -6,7 +6,7 @@ async function moduleUrl(file) {
   if (cache.has(url.href)) return cache.get(url.href);
   const promise = (async () => {
     const source = fs.readFileSync(url, 'utf8').replaceAll('import.meta.env.VITE_API_BASE_URL', 'undefined');
-    let { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
+    let { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } });
     const ast = ts.createSourceFile('module.js', outputText, ts.ScriptTarget.ES2022, true);
     const imports = ast.statements.filter(node => ts.isImportDeclaration(node) || ts.isExportDeclaration(node)).filter(node => node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier));
     for (const node of imports.reverse()) {
