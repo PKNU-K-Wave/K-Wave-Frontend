@@ -133,6 +133,7 @@ type MemberResponse = {
 type SongResponse = {
   songId: number;
   previewUrl?: string | null;
+  itunesTrackId?: string | null;
   contentId?: number;
   title: string;
   albumImgUrl?: string | null;
@@ -702,6 +703,7 @@ function mapSongToContent(song: SongResponse, artist?: ArtistResponse): SongCont
     description: '',
     relatedIdolIds: song.artistId || artist?.artistId ? [`artist-${song.artistId || artist?.artistId}`] : [],
     previewUrl: song.previewUrl || undefined,
+    itunesTrackId: song.itunesTrackId || undefined,
     trackSeconds: song.trackSeconds ?? undefined,
     recordType: song.recordType || undefined,
     isTitleTrack: song.isTitleTrack ?? undefined,

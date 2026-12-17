@@ -8,6 +8,7 @@ import { ActorPanel } from './ActorPanel';
 import { ScrollToTop } from './ScrollToTop';
 import { detailScrollTop, useDetailScroll } from '../hooks/useDetailScroll';
 import { SongPreview } from './SongPreview';
+import { appleMusicSongUrl } from '../utils/appleMusic';
 import { SaveButton } from './SaveButton';
 import { FavoriteError } from './FavoriteError';
 import { VideoConnections } from './VideoConnections';
@@ -233,7 +234,7 @@ function SongDetails({
   ];
   return (
     <div className="space-y-8">
-      <SongPreview key={`${item.id}:${item.previewUrl}`} url={item.previewUrl} title={item.title} language={language} />
+      <SongPreview key={`${item.id}:${item.previewUrl}`} url={item.previewUrl} title={item.title} language={language} fullSongUrl={appleMusicSongUrl(item.itunesTrackId)} />
       <InfoGrid items={facts.filter(([, value]) => Boolean(value))} />
       <RelatedItems
         title={t("Related Idol")}
