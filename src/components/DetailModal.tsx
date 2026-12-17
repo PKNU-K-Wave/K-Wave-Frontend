@@ -9,6 +9,8 @@ import { ScrollToTop } from './ScrollToTop';
 import { detailScrollTop, useDetailScroll } from '../hooks/useDetailScroll';
 import { SongPreview } from './SongPreview';
 import { appleMusicSongUrl } from '../utils/appleMusic';
+import { ArtistOsts, SongOstOf } from './SongOstConnections';
+import { useSongOstConnections } from '../hooks/useSongOstConnections';
 import { SaveButton } from './SaveButton';
 import { FavoriteError } from './FavoriteError';
 import { VideoConnections } from './VideoConnections';
@@ -224,6 +226,7 @@ function SongDetails({
   onOpenRelated: (item: KWaveContent) => void;
 }) {
   const t = useUI();
+  const ostConnections = useSongOstConnections(Number(item.id.replace(/^song-/, '')), language);
   const facts: Array<[string, string]> = [
     ['Artist', item.artist],
     ['Album', item.album],
@@ -235,7 +238,9 @@ function SongDetails({
   return (
     <div className="space-y-8">
       <SongPreview key={`${item.id}:${item.previewUrl}`} url={item.previewUrl} title={item.title} language={language} fullSongUrl={appleMusicSongUrl(item.itunesTrackId)} />
+      <SongOstOf state={ostConnections} language={language} onOpen={onOpenRelated} />
       <InfoGrid items={facts.filter(([, value]) => Boolean(value))} />
+      <ArtistOsts key={`artist-osts:${item.id}`} state={ostConnections} artist={item.artist} language={language} onOpen={onOpenRelated} />
       <RelatedItems
         title={t("Related Idol")}
         ids={item.relatedIdolIds}

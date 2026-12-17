@@ -725,3 +725,36 @@ function toYear(date?: string | null): number {
 function unique(values: string[]): string[] {
   return [...new Set(values.filter(Boolean))];
 }
+
+type OstVideoApi = { contentId: number; type: string; title: string; year?: number | null; posterUrl?: string | null; posterThumbUrl?: string | null };
+type ArtistOstApi = { songId: number; contentId: number; title: string; albumImgUrl?: string | null; video: OstVideoApi };
+type SongOstConnectionsApi = { ostOf?: OstVideoApi[] | null; artistOsts?: ArtistOstApi[] | null };
+export type ArtistOstLink = { songId: number; songTitle: string; albumImgUrl: string; video: VideoContent };
+export type SongOstConnections = { ostOf: VideoContent[]; artistOsts: ArtistOstLink[] };
+
+// 곡 상세의 OST 연결: 이 곡이 나온 작품 + 같은 가수의 다른 OST 곡과 작품
+export async function fetchSongOstConnections(songId: number, language: Language, signal?: AbortSignal): Promise<SongOstConnections> {
+  const data = await request<SongOstConnectionsApi>(`/api/v1/songs/${songId}/ost-connections?${new URLSearchParams({ lang: language })}`, signal);
+  return mapSongOstConnections(data);
+}
+
+// OST 연결 응답을 화면 데이터로 바꾼다. 번호·제목·종류가 이상한 행은 버린다
+export function mapSongOstConnections(data: SongOstConnectionsApi | null | undefined): SongOstConnections {
+  const ostOf = (data?.ostOf ?? []).map(toOstVideo).filter((video): video is VideoContent => video !== null);
+  const artistOsts = (data?.artistOsts ?? []).flatMap(row => {
+    const video = row && Number.isSafeInteger(row.songId) && row.songId > 0 && row.title?.trim() ? toOstVideo(row.video) : null;
+    return video ? [{ songId: row.songId, songTitle: row.title.trim(), albumImgUrl: row.albumImgUrl || '', video }] : [];
+  });
+  return { ostOf, artistOsts };
+}
+
+// OST 작품 한 편을 상세로 열 수 있는 가벼운 영상 카드로 바꾼다
+function toOstVideo(row: OstVideoApi | null | undefined): VideoContent | null {
+  const type = row?.type?.toUpperCase();
+  if (!row || !Number.isSafeInteger(row.contentId) || row.contentId <= 0 || !row.title?.trim() || (type !== 'MOVIE' && type !== 'DRAMA')) return null;
+  return {
+    id: `video-${row.contentId}`, contentId: row.contentId, kind: type === 'DRAMA' ? 'drama' : 'movie',
+    title: row.title.trim(), subtitle: row.year ? String(row.year) : '', imageUrl: row.posterThumbUrl || row.posterUrl || '',
+    tags: [], description: '', year: row.year ?? 0, director: '', cast: [], ostIds: [], streaming: [],
+  };
+}
