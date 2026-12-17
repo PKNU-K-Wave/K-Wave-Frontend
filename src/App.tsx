@@ -40,7 +40,8 @@ function App() {
   const view = isGoogleCallback && auth.status === 'loading' || isGoogleSignInEntry && auth.status === 'loading' ? 'login' : route.view;
   const setView = useCallback((next: View) => { if (view === 'login' && next !== 'login') writeState('save-intent', null); setFromSearch(false); setIsChatOpen(false); navigate({ view: next, query: '', detail: null }); }, [navigate, view]);
   const [loginError, setLoginError] = useState<string | null>(null);
-  const [query, setQuery] = useState(route.query);
+  const [query, setQuery] = useState(() => route.view === 'search' ? route.query : readState('search-draft', readState('last-query', '')));
+  const lastSearchQuery = useRef(route.view === 'search' ? route.query : null);
   const submittedQuery = route.view === 'search' ? route.query : readState('last-query', '');
   const [fromSearch, setFromSearch] = useState(false);
   const [language, updateLanguage] = useState<Language>(storedLanguage);
@@ -80,7 +81,16 @@ function App() {
   };
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   useEffect(() => { setVisited(current => current.includes(view) ? current : [...current, view]); }, [view]);
-  useEffect(() => { if (view === 'search') { setQuery(route.query); writeState('last-query', route.query); } }, [view, route.query]);
+  useEffect(() => { writeState('search-draft', query); }, [query]);
+  useEffect(() => {
+    if (view !== 'search') return;
+    // Re-entering the same results must not overwrite an unfinished search draft.
+    if (lastSearchQuery.current !== route.query) {
+      lastSearchQuery.current = route.query;
+      setQuery(route.query);
+    }
+    writeState('last-query', route.query);
+  }, [view, route.query]);
   useEffect(() => {
     if (auth.status === 'signed-in' && userId) {
       if ((auth.completedGoogleLogin && !completedLogin.current) || view === 'login') {
