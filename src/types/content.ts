@@ -21,6 +21,7 @@ export type BaseContent = {
 
 // 넷플릭스·디즈니+ 작품 페이지로 바로 가는 주소
 export type OttLink = { provider: 'netflix' | 'disney'; url: string };
+export type VideoTrailer = { youtubeKey: string; kind: 'Trailer' | 'Teaser'; name?: string };
 
 export type VideoContent = BaseContent & {
   kind: 'movie' | 'drama';
@@ -32,6 +33,7 @@ export type VideoContent = BaseContent & {
   ostIds: string[];
   streaming: string[];
   ottLinks?: OttLink[];
+  trailer?: VideoTrailer;
   famousLines?: string[];
   connectedItems?: KWaveContent[];
   voteAverage?: number;
