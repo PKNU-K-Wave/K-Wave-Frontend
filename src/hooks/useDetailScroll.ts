@@ -32,7 +32,7 @@ export function useDetailScroll(dialog: RefObject<HTMLDivElement>, itemId: strin
       pending = window.setTimeout(() => { pending = undefined; save(); }, 500);
     };
     const keydown = (event: KeyboardEvent) => {
-      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Tab'].includes(event.key)) cancel();
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Tab', 'Enter'].includes(event.key)) cancel();
     };
     const observer = new ResizeObserver(restore);
     if (node.firstElementChild) observer.observe(node.firstElementChild);
