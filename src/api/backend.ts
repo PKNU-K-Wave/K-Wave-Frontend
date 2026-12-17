@@ -4,8 +4,9 @@ import { normalizeChatResponse } from '../utils/chatResponse';
 import { detailImageUrl } from '../utils/imageUrl';
 import { withRequestDeadline } from './requestDeadline';
 import { groupTrends, safeTrendUrl } from '../utils/trends';
+import { isYoutubeKey } from '../utils/youtube';
 import type { TrendGroups } from '../types/trends';
-import type { FoodContent, FoodInfo, RecipeDetail, RecipeSummary, IdolContent, KWaveContent, Language, OttLink, Person, SongContent, VideoContent } from '../types/content';
+import type { FoodContent, FoodInfo, RecipeDetail, RecipeSummary, IdolContent, KWaveContent, Language, OttLink, Person, SongContent, VideoContent, VideoTrailer } from '../types/content';
 
 const DEFAULT_API_BASE_URL = 'https://kwavepknu.me';
 export async function fetchTrendFeed(language: Language, signal?: AbortSignal) {
@@ -175,6 +176,7 @@ type VideoSummaryResponse = {
 type VideoDetailResponse = VideoSummaryResponse & {
   foods?: VideoContent['foods'] | null;
   ottLinks?: Array<{ provider: string; url: string }> | null;
+  trailer?: { youtubeKey?: string | null; kind?: string | null; language?: string | null; name?: string | null } | null;
   culturalBackground?: string | null;
   seasonCount?: number | null;
   totalEpisodes?: number | null;
@@ -629,6 +631,7 @@ function mapVideoToContent(video: VideoSummaryResponse | VideoDetailResponse): V
       ...(detail.relatedContents ?? []).map(mapVideoToContent),
     ],
     ...mapOttLinks(detail.ottLinks),
+    trailer: mapTrailer(detail.trailer),
     famousLines: (detail.famousLines ?? []).map((line) => line.lineText).filter(line => line?.trim() && line.trim() !== '현재준비중'),
   };
 }
@@ -639,6 +642,12 @@ const OTT_NAMES: Record<OttLink['provider'], string> = { netflix: 'Netflix', dis
 function mapOttLinks(links: VideoDetailResponse['ottLinks']): Pick<VideoContent, 'ottLinks' | 'streaming'> {
   const ottLinks = (links ?? []).filter((link): link is OttLink => link.provider in OTT_NAMES);
   return { ottLinks, streaming: ottLinks.map(link => OTT_NAMES[link.provider]) };
+}
+
+// 상세 응답의 예고편을 화면용으로 바꾼다 (유튜브 번호가 이상하면 없는 것으로 본다)
+function mapTrailer(trailer: VideoDetailResponse['trailer']): VideoTrailer | undefined {
+  if (!trailer || !isYoutubeKey(trailer.youtubeKey)) return undefined;
+  return { youtubeKey: trailer.youtubeKey, kind: trailer.kind === 'Teaser' ? 'Teaser' : 'Trailer', name: trailer.name?.trim() || undefined };
 }
 
 function mapActorToPerson(actor: NonNullable<VideoDetailResponse['actors']>[number]): Person {
