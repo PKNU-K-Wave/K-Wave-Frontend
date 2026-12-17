@@ -55,6 +55,7 @@ export type SongContent = BaseContent & {
   releaseYear: number;
   relatedIdolIds: string[];
   previewUrl?: string;
+  itunesTrackId?: string;
   trackSeconds?: number;
   recordType?: string;
   isTitleTrack?: boolean;
