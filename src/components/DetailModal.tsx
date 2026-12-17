@@ -14,6 +14,8 @@ import { useSongOstConnections } from '../hooks/useSongOstConnections';
 import { SaveButton } from './SaveButton';
 import { FavoriteError } from './FavoriteError';
 import { VideoConnections } from './VideoConnections';
+import { TrailerStage, WatchTrailerButton } from './VideoTrailerPlayer';
+import { trailerText } from '../utils/trailerText';
 import { FoodSceneConnections } from './FoodSceneConnections';
 import { detailImageUrl } from '../utils/imageUrl';
 import { SimilarArtists } from './SimilarArtists';
@@ -48,8 +50,15 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, c
   const onClose = useCallback(() => { saveScroll(); closeDetails(); }, [saveScroll, closeDetails]);
   const onActor = (id: number) => { saveScroll(); navigateActor(id); };
   const onOpenRelated = useCallback((next: KWaveContent) => { saveScroll(); navigateRelated(next); }, [saveScroll, navigateRelated]);
+  const trailer = item && (item.kind === 'movie' || item.kind === 'drama') ? item.trailer : undefined;
+  const [trailerFor, setTrailerFor] = useState<string | null>(null);
+  const trailerOpen = Boolean(trailer) && trailerFor === item?.id;
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const watchButton = useRef<HTMLButtonElement>(null);
+  const openTrailer = () => { setTrailerFor(item?.id ?? null); dialog.current?.scrollTo({ top: 0 }); requestAnimationFrame(() => closeButton.current?.focus()); };
+  const closeTrailer = () => { setTrailerFor(null); requestAnimationFrame(() => watchButton.current?.focus()); };
   const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  closeRef.current = trailerOpen ? closeTrailer : onClose;
   const hasItem = Boolean(item);
   useEffect(() => {
     if (!hasItem) return;
@@ -98,11 +107,12 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, c
         onClick={(event) => event.stopPropagation()}
       >
         <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 flex gap-2 sm:right-4">
-          {canBack && <button className="hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-ink/5 md:grid" onClick={() => { saveScroll(); onBack(); }} aria-label={t('Back to previous detail')} title={t('Back to previous detail')}><Undo2 className="h-5 w-5" aria-hidden="true" /></button>}
-          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-coral hover:text-white" onClick={onClose} aria-label={t('Close all details')} title={t('Close all details')}><X className="h-5 w-5" aria-hidden="true" /></button>
+          {canBack && !trailerOpen && <button className="hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-ink/5 md:grid" onClick={() => { saveScroll(); onBack(); }} aria-label={t('Back to previous detail')} title={t('Back to previous detail')}><Undo2 className="h-5 w-5" aria-hidden="true" /></button>}
+          <button ref={closeButton} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink transition hover:bg-coral hover:text-white" onClick={trailerOpen ? closeTrailer : onClose} aria-label={trailerOpen && trailer ? trailerText(language, trailer.kind).close : t('Close all details')} title={trailerOpen && trailer ? trailerText(language, trailer.kind).close : t('Close all details')}><X className="h-5 w-5" aria-hidden="true" /></button>
         </div>
         <FavoriteError />
         {actorId !== null ? <div className="pt-16"><ActorPanel actorId={actorId} language={language} onOpen={openActorTitle} /></div> : <>
+        {trailerOpen && trailer ? <TrailerStage trailer={trailer} title={item.title} language={language} /> :
         <div className="relative grid min-h-[20rem] md:grid-cols-[0.9fr_1.1fr]">
           <div className={`flex justify-center bg-ink/5 p-4 ${item.kind === 'food' ? 'self-start items-start' : 'items-center'}`}>
             {item.kind === 'food' ? <div data-food-detail-image className="aspect-[4/3] w-full overflow-hidden">
@@ -123,11 +133,12 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, c
             <p className="text-xs font-black uppercase tracking-[0.18em] text-coral">{item.kind}</p>
             <h2 className="mt-2 text-3xl font-black leading-tight tracking-normal text-ink sm:text-5xl">{item.title}</h2>
             {item.subtitle && <p className="mt-2 text-base font-bold text-sea">{item.subtitle}</p>}
+            {trailer && <WatchTrailerButton trailer={trailer} language={language} onClick={openTrailer} buttonRef={watchButton} />}
             <p className="mt-5 max-w-2xl whitespace-pre-line text-sm leading-7 text-ink/65">{item.description}</p>
             {(item.kind === 'movie' || item.kind === 'drama') && translationNotice(language, item.resolvedLanguage) && <p className="mt-3 text-xs font-semibold text-ink/50">{translationNotice(language, item.resolvedLanguage)}</p>}
             {item.kind === 'food' && item.foodInfo?.resolvedLanguage === 'ko' && <p className="mt-3 text-xs text-ink/50">{t('Translation pending')}</p>}
           </div>
-        </div>
+        </div>}
 
         {loading && <p role="status" className="px-5 py-3">{t("Loading details...")}</p>}
         {error && <p role="alert" className="px-5 py-3">{t("Could not load details.")}<button onClick={onRetry} className="min-h-11 underline">{t("Try again")}</button></p>}
