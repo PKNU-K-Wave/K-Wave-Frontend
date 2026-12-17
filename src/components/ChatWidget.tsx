@@ -169,7 +169,6 @@ export function ChatWidget({
     if (!item) {
       return;
     }
-    onOpenChange(false);
     onOpenContent(item);
   };
 
