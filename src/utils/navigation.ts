@@ -26,7 +26,7 @@ export function withoutDetail(route: Route): Route {
   return { ...route, detail: null, contentId: undefined, actorId: undefined };
 }
 
-type DetailHistory = { kwave: true; detailEntry: boolean; detailDepth: number; detailOrigin?: string };
+type DetailHistory = { kwave: true; detailEntry: boolean; detailDepth: number; detailOrigin?: string; detailPrevious?: boolean };
 export function detailHistory(next: Route, previous: Route, state: unknown, replace: boolean): DetailHistory {
   if (!next.detail) return { kwave: true, detailEntry: false, detailDepth: 0 };
   const prior = readDetailHistory(previous, state);
@@ -34,6 +34,7 @@ export function detailHistory(next: Route, previous: Route, state: unknown, repl
     kwave: true, detailEntry: true,
     detailDepth: replace ? (previous.detail ? prior.depth : 0) : (previous.detail ? prior.depth + 1 : 1),
     detailOrigin: routeHash(previous.detail ? prior.origin : withoutDetail(previous)),
+    detailPrevious: Boolean(previous.detail) && (!replace || hasPreviousDetail(previous, state)),
   };
 }
 
@@ -43,6 +44,13 @@ export function readDetailHistory(route: Route, value: unknown): { depth: number
     return { depth: Number(state.detailDepth), origin: withoutDetail(readRoute(state.detailOrigin)) };
   }
   return { depth: 0, origin: withoutDetail(route) };
+}
+export function hasPreviousDetail(route: Route, value: unknown): boolean {
+  if (!route.detail) return false;
+  if (route.actorId) return true;
+  const { depth } = readDetailHistory(route, value);
+  const linked = value && typeof value === 'object' && 'detailPrevious' in value && value.detailPrevious === true;
+  return depth > 1 || (depth > 0 && Boolean(linked));
 }
 export function storedLanguage(): Language {
   try { const value = localStorage.getItem('kwave-language'); return value === 'zh' || value === 'ja' ? value : 'en'; } catch { return 'en'; }

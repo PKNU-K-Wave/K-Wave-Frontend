@@ -3,6 +3,10 @@ import type { Language } from '../types/content';
 
 export const UIContext = createContext<Language>('en');
 const translations: Record<string, [string, string]> = {
+  'Original groups': ['所属组合', '所属グループ'],
+  'Former member': ['前成员', '元メンバー'],
+  'Member': ['成员', 'メンバー'],
+  'Could not load group connections.': ['无法加载关联组合。', '所属グループを読み込めませんでした。'],
   'Back to top': ['返回顶部', 'ページの先頭へ'],
   'Retry loading favorites': ['重新加载收藏', 'お気に入りを再読み込み'],
   'Back to previous detail': ['返回上一详情', '前の詳細に戻る'],

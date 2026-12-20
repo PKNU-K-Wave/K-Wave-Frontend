@@ -54,6 +54,22 @@ test('actor subviews round trip only inside video details',()=>{
   assert.equal(nav.readRoute('#/video?detail=video-12&actorId=-5').actorId,undefined);
   assert.equal(nav.readRoute('#/kpop?detail=song-12&actorId=5').actorId,undefined);
 });
+
+test('a child opened from a copied detail link has a previous detail even at depth one',()=>{
+  const first={view:'kpop',query:'',detail:'artist-23'};
+  const solo={...first,detail:'artist-71'};
+  assert.equal(nav.hasPreviousDetail(first,null),false);
+  const child=nav.detailHistory(solo,first,null,false);
+  assert.equal(child.detailDepth,1);
+  assert.equal(nav.hasPreviousDetail(solo,child),true);
+  assert.equal(nav.hasPreviousDetail(solo,nav.detailHistory(solo,solo,child,true)),true);
+  const list={...first,detail:null};
+  const fromList=nav.detailHistory(first,list,null,false);
+  assert.equal(nav.hasPreviousDetail(first,fromList),false);
+  assert.equal(nav.hasPreviousDetail(solo,nav.detailHistory(solo,first,fromList,false)),true);
+  assert.equal(nav.hasPreviousDetail(solo,{detailPrevious:true}),false);
+  assert.equal(nav.hasPreviousDetail(list,child),false);
+});
 test('optional session storage rejects malformed and incompatible persisted state',()=>{
   const data=new Map();globalThis.sessionStorage={getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)};
   state.writeState('page',3);assert.equal(state.readState('page',0),3);

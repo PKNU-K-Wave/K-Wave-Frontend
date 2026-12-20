@@ -1,7 +1,7 @@
 import { useUI } from "../utils/ui";
 import { ContentImage } from "./ContentImage";
 import { FoodDetails as LiveFoodDetails } from './FoodDetails';
-import { ExternalLink, Instagram, Link2, MessageCircle, Music2, Play, Quote, Users, X, Share2, Undo2 } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, Instagram, Link2, MessageCircle, Music2, Play, Quote, Users, X, Share2, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ActorPanel } from './ActorPanel';
@@ -19,6 +19,8 @@ import { trailerText } from '../utils/trailerText';
 import { FoodSceneConnections } from './FoodSceneConnections';
 import { detailImageUrl } from '../utils/imageUrl';
 import { SimilarArtists } from './SimilarArtists';
+import { ArtistGroups } from './ArtistGroups';
+import { detailSeed } from '../utils/navigation';
 import { seasonLabel, translationNotice } from '../utils/videoPresentation';
 import type { Language, Person } from '../types/content';
 import type { FoodContent, IdolContent, KWaveContent, SongContent, VideoContent } from '../types/content';
@@ -148,7 +150,7 @@ export function DetailModal({ item, allContent, onClose: closeDetails, onBack, c
               <VideoDetails item={item} language={language} allContent={allContent} onOpenRelated={onOpenRelated} onActor={onActor} />
             ) : null}
             {item.kind === 'song' ? <SongDetails item={item} allContent={allContent} onOpenRelated={onOpenRelated} language={language} /> : null}
-            {item.kind === 'idol' ? <IdolDetails item={item} allContent={allContent} onOpenRelated={onOpenRelated} /> : null}
+            {item.kind === 'idol' ? <IdolDetails item={item} language={language} allContent={allContent} onOpenRelated={onOpenRelated} /> : null}
             {item.kind === 'food' && !loading && !error ? item.foodInfo || item.recipeId || item.id.startsWith('food-recipe-') ? <LiveFoodDetails key={item.id} item={item} onOpen={onOpenRelated} /> : <FoodDetails item={item} /> : null}
           </main>
 
@@ -266,10 +268,12 @@ function SongDetails({
 
 function IdolDetails({
   item,
+  language,
   allContent,
   onOpenRelated,
 }: {
   item: IdolContent;
+  language: Language;
   allContent: KWaveContent[];
   onOpenRelated: (item: KWaveContent) => void;
 }) {
@@ -289,7 +293,10 @@ function IdolDetails({
         {item.challengeUrl ? <ExternalButton href={item.challengeUrl} label={t("Challenge video")} icon="play" /> : null}
       </div>
       {item.fandomCulture && <section><h3 className="text-lg font-black">{t("Fandom culture")}</h3><p className="mt-3 whitespace-pre-line text-sm leading-7 text-ink/65">{item.fandomCulture}</p></section>}
-      <People title={t("Members")} people={item.members} />
+      {item.isGroup === false && <ArtistGroups key={`${item.id}:${language}`} artistId={Number(item.id.split('-').pop())} language={language} onOpen={onOpenRelated} />}
+      <People title={t("Members")} people={item.members} onArtist={person => {
+        if (person.soloArtistId) onOpenRelated({ ...detailSeed(`artist-${person.soloArtistId}`), title: person.name, imageUrl: person.imageUrl });
+      }} />
       <RelatedItems
         title={t("Songs")}
         ids={item.relatedSongIds}
@@ -355,19 +362,23 @@ function InfoGrid({ items }: { items: Array<[string, string]> }) {
   );
 }
 
-function People({ title, people, onActor }: { title: string; people: Person[]; onActor?: (actorId: number) => void }) {
+function People({ title, people, onActor, onArtist }: { title: string; people: Person[]; onActor?: (actorId: number) => void; onArtist?: (person: Person) => void }) {
   const t = useUI();
   return (
     <div>
       <h3 className="text-lg font-black text-ink">{t(title)}</h3>
       {people.length > 0 ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {people.map((person) => (
+          {people.map((person) => person.soloArtistId && onArtist ? <button key={person.name} type="button" onClick={() => onArtist(person)} className="flex min-w-0 items-center gap-3 rounded-lg bg-white p-3 text-left transition hover:bg-sea/10">
+            <ContentImage className="h-16 w-16 shrink-0 rounded-lg object-cover" src={person.imageUrl} alt="" />
+            <span className="min-w-0 flex-1"><span className="block break-words text-sm font-black text-sea">{person.name}</span><span className="mt-1 block text-xs font-semibold leading-5 text-ink/55">{t(person.role)}</span></span>
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-sea" aria-hidden="true" />
+          </button> : (
             <div key={person.name} className="flex items-center gap-3 rounded-lg bg-white p-3">
               <ContentImage className="h-16 w-16 rounded-lg object-cover" src={person.imageUrl} alt="" />
               <div className="min-w-0">
                 {person.actorId && onActor ? <button className="min-h-11 text-left text-sm font-black text-sea underline" onClick={() => onActor(person.actorId!)}>{person.name}</button> : <p className="truncate text-sm font-black text-ink">{person.name}</p>}
-                <p className="mt-1 text-xs font-semibold leading-5 text-ink/55">{person.role}</p>
+                <p className="mt-1 text-xs font-semibold leading-5 text-ink/55">{t(person.role)}</p>
               </div>
             </div>
           ))}

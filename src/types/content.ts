@@ -69,6 +69,7 @@ export type SongContent = BaseContent & {
 
 export type IdolContent = BaseContent & {
   kind: 'idol';
+  isGroup?: boolean;
   instagramUrl: string;
   challengeUrl?: string;
   members: Person[];
@@ -101,6 +102,7 @@ export type FoodInfo = Nutrition & { resolvedLanguage?: string; nameKo?: string;
 
 export type Person = {
   actorId?: number;
+  soloArtistId?: number;
   name: string;
   originalName?: string;
   role: string;
