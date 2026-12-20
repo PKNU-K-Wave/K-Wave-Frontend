@@ -129,7 +129,18 @@ type MemberResponse = {
   memberId: number;
   name: string;
   photoUrl?: string | null;
+  soloArtistId?: number | null;
 };
+
+export type ArtistGroup = { artistId: number; name: string; repImgUrl: string | null; memberName: string | null; isFormer: boolean | null };
+export async function fetchArtistGroups(artistId: number, language: Language, signal: AbortSignal): Promise<ArtistGroup[]> {
+  if (!Number.isSafeInteger(artistId) || artistId <= 0) throw new Error('Invalid artist ID.');
+  const rows = await request<ArtistGroup[]>(`/api/v1/artists/${artistId}/groups?${new URLSearchParams({ lang: language })}`, signal);
+  if (!Array.isArray(rows) || rows.some(row => !row || !Number.isSafeInteger(row.artistId) || row.artistId <= 0 || typeof row.name !== 'string' || !row.name.trim()
+    || (row.repImgUrl != null && typeof row.repImgUrl !== 'string') || (row.memberName != null && typeof row.memberName !== 'string')
+    || (row.isFormer != null && typeof row.isFormer !== 'boolean'))) throw new Error('Invalid artist groups response.');
+  return rows;
+}
 
 type SongResponse = {
   songId: number;
@@ -666,6 +677,7 @@ function mapArtistToIdol(artist: ArtistResponse, members: MemberResponse[], song
     id: `artist-${artist.artistId}`,
     contentId: artist.contentId,
     kind: 'idol',
+    isGroup: artist.isGroup,
     title: artist.name,
     subtitle: artist.isGroup ? 'Group' : 'Artist',
     imageUrl: artist.repImgUrl || FALLBACK_IMAGE_URL,
@@ -691,6 +703,7 @@ function mapArtistToIdol(artist: ArtistResponse, members: MemberResponse[], song
 function mapMemberToPerson(member: MemberResponse): Person {
   return {
     name: member.name,
+    soloArtistId: Number.isSafeInteger(member.soloArtistId) && Number(member.soloArtistId) > 0 ? member.soloArtistId! : undefined,
     role: 'Member',
     imageUrl: member.photoUrl || FALLBACK_IMAGE_URL,
   };

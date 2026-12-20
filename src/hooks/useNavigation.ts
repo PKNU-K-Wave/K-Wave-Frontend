@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { detailHistory, readDetailHistory, readRoute, routeHash, withoutDetail, type Route } from '../utils/navigation';
+import { detailHistory, hasPreviousDetail, readDetailHistory, readRoute, routeHash, withoutDetail, type Route } from '../utils/navigation';
 
 export function useNavigation() {
   const [route, setRoute] = useState(readRoute);
@@ -51,6 +51,6 @@ export function useNavigation() {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }, [route]);
-  const canBackDetail = Boolean(route.actorId) || readDetailHistory(route, window.history.state).depth > 1;
+  const canBackDetail = hasPreviousDetail(route, window.history.state);
   return { route, navigate, closeDetails, backDetail, canBackDetail };
 }
