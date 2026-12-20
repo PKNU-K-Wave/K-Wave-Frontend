@@ -278,6 +278,7 @@ function IdolDetails({
   onOpenRelated: (item: KWaveContent) => void;
 }) {
   const t = useUI();
+  const members = [...item.members.filter(person => person.soloArtistId), ...item.members.filter(person => !person.soloArtistId)];
   const facts: Array<[string, string]> = [
     ['Debut', item.debutYear ? String(item.debutYear) : ''],
     ['Generation', item.generationName || item.generation || ''],
@@ -294,7 +295,7 @@ function IdolDetails({
       </div>
       {item.fandomCulture && <section><h3 className="text-lg font-black">{t("Fandom culture")}</h3><p className="mt-3 whitespace-pre-line text-sm leading-7 text-ink/65">{item.fandomCulture}</p></section>}
       {item.isGroup === false && <ArtistGroups key={`${item.id}:${language}`} artistId={Number(item.id.split('-').pop())} language={language} onOpen={onOpenRelated} />}
-      <People title={t("Members")} people={item.members} onArtist={person => {
+      <People title={t("Members")} people={members} onArtist={person => {
         if (person.soloArtistId) onOpenRelated({ ...detailSeed(`artist-${person.soloArtistId}`), title: person.name, imageUrl: person.imageUrl });
       }} />
       <RelatedItems
