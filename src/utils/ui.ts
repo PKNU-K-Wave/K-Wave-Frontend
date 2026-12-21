@@ -13,6 +13,7 @@ const translations: Record<string, [string, string]> = {
   'Close all details': ['关闭所有详情', '詳細をすべて閉じる'],
   'No taste options available.': ['暂无可选偏好。', '選択できる好みがありません。'],
   'Food in this title': ['作品中的美食', 'この作品に登場する料理'],
+  'Filming locations': ['拍摄地', 'ロケ地'], 'View on map': ['在地图上查看', '地図で見る'],
   'Seen in': ['登场作品', 'この料理が登場する作品'],
   'Loading tastes...': ['正在加载偏好选项…', '好みの選択肢を読み込み中…'],
   'Could not load taste options.': ['无法加载偏好选项。', '好みの選択肢を読み込めませんでした。'],

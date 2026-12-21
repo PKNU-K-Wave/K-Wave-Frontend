@@ -17,6 +17,7 @@ import { VideoConnections } from './VideoConnections';
 import { TrailerStage, WatchTrailerButton } from './VideoTrailerPlayer';
 import { trailerText } from '../utils/trailerText';
 import { FoodSceneConnections } from './FoodSceneConnections';
+import { FilmingLocations } from './FilmingLocations';
 import { detailImageUrl } from '../utils/imageUrl';
 import { SimilarArtists } from './SimilarArtists';
 import { ArtistGroups } from './ArtistGroups';
@@ -222,6 +223,7 @@ function VideoDetails({
       ) : null}
       <VideoConnections key={`${item.id}:${language}:osts`} item={item} kind="osts" language={language} allContent={allContent} onOpen={onOpenRelated} />
       <FoodSceneConnections item={item} language={language} onOpen={onOpenRelated} />
+      <FilmingLocations item={item} />
       <VideoConnections key={`${item.id}:${language}:related`} item={item} kind="related" language={language} allContent={allContent} onOpen={onOpenRelated} />
     </div>
   );

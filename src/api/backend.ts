@@ -186,6 +186,7 @@ type VideoSummaryResponse = {
 
 type VideoDetailResponse = VideoSummaryResponse & {
   foods?: VideoContent['foods'] | null;
+  filmingLocations?: VideoContent['filmingLocations'] | null;
   ottLinks?: Array<{ provider: string; url: string }> | null;
   trailer?: { youtubeKey?: string | null; kind?: string | null; language?: string | null; name?: string | null } | null;
   culturalBackground?: string | null;
@@ -635,6 +636,7 @@ function mapVideoToContent(video: VideoSummaryResponse | VideoDetailResponse): V
     director: video.director?.trim() || video.originalDirector?.trim() || '',
     originalDirector: video.originalDirector?.trim() || undefined,
     foods: detail.foods ?? [],
+    filmingLocations: (detail.filmingLocations ?? []).filter(place => place.name?.trim() && place.mapUrl?.startsWith('https://')),
     cast: (detail.actors ?? []).map(mapActorToPerson),
     ostIds: (detail.osts ?? []).map(song => `song-${song.songId}`),
     connectedItems: [

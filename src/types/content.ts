@@ -3,6 +3,7 @@ export type Language = 'en' | 'zh' | 'ja';
 export type ContentKind = 'movie' | 'drama' | 'song' | 'idol' | 'food';
 
 export type VideoFoodLink = { foodId: number; contentId: number; name: string; nameKo?: string | null; imageUrl?: string | null; scene?: string | null; sceneLanguage?: string | null };
+export type FilmingLocation = { name: string; nameKo: string; region?: string | null; scene?: string | null; sceneLanguage?: string | null; imageUrl?: string | null; mapUrl: string };
 export type FoodVideoLink = { contentId: number; type: string; title: string; year?: number | null; posterThumbUrl?: string | null; scene?: string | null; sceneLanguage?: string | null };
 
 export type BaseContent = {
@@ -29,6 +30,7 @@ export type VideoContent = BaseContent & {
   director: string;
   originalDirector?: string;
   foods?: VideoFoodLink[];
+  filmingLocations?: FilmingLocation[];
   cast: Person[];
   ostIds: string[];
   streaming: string[];
